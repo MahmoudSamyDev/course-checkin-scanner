@@ -278,7 +278,8 @@ describe("POST /checkin/confirm — every row of the §7.4 table, end to end", (
         course: { ar: "التصميم الخرساني — ECP 203", en: "RC Design — ECP 203" },
         startsAt: iso("2026-10-27", "18:00"),
       });
-      expect(d.student).not.toBeNull(); // the ticket is genuine, so the assistant may see who it is
+      expect(d.student).toBeNull(); // SBR-11: only where it belongs, never who holds it
+      expect(d.attended).toBeNull();
     });
 
     it.each(["MALFORMED", "INVALID_SIGNATURE", "NOT_FOUND"])(
@@ -292,7 +293,12 @@ describe("POST /checkin/confirm — every row of the §7.4 table, end to end", (
       },
     );
 
-    it.each(["NOT_PAID", "CANCELLED", "EXPIRED", "NO_MEETING_TODAY"])(
+    it("NO_MEETING_TODAY reveals nothing about the holder either (SBR-11)", async () => {
+      const d = (await confirm(fixture("NO_MEETING_TODAY"))).body.data;
+      expect([d.student, d.attended, d.correct]).toEqual([null, null, null]);
+    });
+
+    it.each(["NOT_PAID", "CANCELLED", "EXPIRED"])(
       "%s still shows who the ticket belongs to (it is genuine) but offers no redirect",
       async (key) => {
         const d = (await confirm(fixture(key))).body.data;
@@ -551,15 +557,16 @@ describe("POST /checkin/undo (SAC-07, SBR-08)", () => {
     expect((await manual(S11)).body.data.code).toBe("VALID"); // a new check-in, not 'already'
   });
 
-  it("undoing a scan then retrying its old clientScanId does not resurrect it", async () => {
+  it("undoing a scan then retrying its old clientScanId returns the original verdict and creates NO second record (SBR-07)", async () => {
     const id = "undo-then-retry";
     const first = (await confirm(fixture("VALID"), ETB_DOOR, id)).body.data;
     await call("post", "/checkin/undo", { checkInId: first.checkIn.id });
     expect((await active()).open[0].arrived).toBe(8);
 
     const again = (await confirm(fixture("VALID"), ETB_DOOR, id)).body.data;
-    expect(again.code).toBe("VALID");
-    expect(again.checkIn.id).not.toBe(first.checkIn.id); // evaluated afresh
+    expect(again).toEqual(first);
+    expect((await active()).open[0].arrived).toBe(8);
+    expect(getWorld().checkIns.filter((c) => c.clientScanId === id)).toHaveLength(1);
   });
 
   it("an unknown check-in is a 404; a missing id is a 422", async () => {
@@ -617,6 +624,15 @@ describe("POST /checkin/sync (SCN-QUE-03, S9)", () => {
       scans: [scan(fixture("VALID"), "spoof", future)],
     });
     expect(r.body.data.results[0].verdict.code).toBe("WINDOW_CLOSED");
+  });
+
+  it("a scan older than 24 h is refused, however the device claims it (SBR-03, SCN-QUE-06)", async () => {
+    const old = new Date(cairo("2026-10-23", "09:00")).toISOString();
+    const r = await call("post", "/checkin/sync", {
+      scans: [scan(fixture("VALID"), "ancient", old)],
+    });
+    expect(r.body.data.results[0].error.fields).toEqual({ scannedAt: "EXPIRED" });
+    expect(getWorld().checkIns.some((c) => c.clientScanId === "ancient")).toBe(false);
   });
 
   it("1–25 entries per batch", async () => {

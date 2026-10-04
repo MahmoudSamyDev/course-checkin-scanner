@@ -1,13 +1,14 @@
-import { Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useIsFocused } from "@react-navigation/native";
+import { router } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import ScanScreen from "@/features/scan/ScanScreen";
 
-// Placeholder — the scan flow (camera, verdicts) is built in S7.
 export default function Scan() {
+  const focused = useIsFocused();
   return (
-    <SafeAreaView className="flex-1 bg-scan-bg">
-      <View className="flex-1 items-center justify-center">
-        <Text className="font-title text-title text-scan-text">Scan</Text>
-      </View>
-    </SafeAreaView>
+    <>
+      {focused ? <StatusBar style="light" /> : null}
+      <ScanScreen focused={focused} onGoHome={() => router.navigate("/(root)/(tabs)")} />
+    </>
   );
 }

@@ -17,12 +17,34 @@ import type { ActiveMeeting } from "@/domain/session";
 import { getWindowState, isScanOpen } from "@/domain/window";
 import { useServerNow } from "@/hooks/useServerNow";
 import { getLocale, t } from "@/i18n";
-import { formatClock12, formatDay, formatMeetingLabel, formatTimeRange } from "@/i18n/format";
+import {
+  formatClock,
+  formatClock12,
+  formatDay,
+  formatMeetingLabel,
+  formatTimeRange,
+} from "@/i18n/format";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { doorChosen, doorCleared, selectMeetingId } from "@/store/slices/session";
+import Badge from "@/components/ui/Badge";
+import { selectRecent } from "@/store/slices/recent";
 import { ACTIVE_POLL_MS, useGetActiveQuery } from "../checkin/api";
 
 const loc = (b: { ar: string; en: string }) => (getLocale() === "en" ? b.en : b.ar);
+const RECENT_TONE = {
+  admitted: "success",
+  already: "warning",
+  refused: "danger",
+  queued: "neutral",
+  unreachable: "neutral",
+} as const;
+const RECENT_WORD = {
+  admitted: "verdict.admitted",
+  already: "verdict.already",
+  refused: "verdict.refused",
+  queued: "verdict.queued",
+  unreachable: "verdict.unreachable",
+} as const;
 const roomOf = (m: ActiveMeeting) => loc(m.location.room ?? m.location.name);
 
 interface Props {
@@ -41,6 +63,7 @@ export default function HomeScreen({ onStartScan, onTitleLongPress }: Props) {
   const dispatch = useAppDispatch();
   const toast = useToast();
   const chosenId = useAppSelector(selectMeetingId);
+  const recent = useAppSelector(selectRecent);
   const [picker, setPicker] = useState(false);
 
   const { data, isLoading, isError, isFetching, refetch } = useGetActiveQuery(undefined, {
@@ -138,6 +161,19 @@ export default function HomeScreen({ onStartScan, onTitleLongPress }: Props) {
         />
         <WindowGauge window={win} nowMs={now} />
         <Tally arrived={meeting.arrived} expected={meeting.expected} />
+        {recent.length > 0 ? (
+          <View testID="recent-scans" className="gap-1">
+            <Text className="font-title text-heading text-ink">{t("home.recent")}</Text>
+            {recent.map((r) => (
+              <ListRow
+                key={r.id}
+                title={r.name ?? "—"}
+                subtitle={formatClock(r.at)}
+                trailing={<Badge tone={RECENT_TONE[r.outcome]} label={t(RECENT_WORD[r.outcome])} />}
+              />
+            ))}
+          </View>
+        ) : null}
         {canScan ? (
           <Button label={t("home.start")} onPress={onStartScan} />
         ) : (

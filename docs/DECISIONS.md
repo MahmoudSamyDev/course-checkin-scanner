@@ -167,3 +167,10 @@ SRS §7.3 names `GET /assistant/me` and the error envelope but not every field. 
 - **Components:** `BottomSheet` uses core `Animated` + `Modal` (not Reanimated); Verdict card = solid status colour + white text (best guess for daylight — **needs D-13**); unreachable card's word is "لم يُسجَّل" / "Not recorded" (my wording).
 - **Deps added:** `expo-crypto` (device id / scan ids), `expo-asset` (peer of expo-font, was not hoisted).
 - **Order change:** the four base components were built before the S3 screens.
+
+### SD-034 · 2026-10-04 · Fixes from the independent S7 review
+- **SBR-07:** undoing a check-in no longer drops its idempotency entry — a retry of the original scan returns the original verdict and never creates a second record.
+- **SBR-11 vs SRS §7.4 line 466 (they conflict):** a ticket for *another* session (`WRONG_SESSION`, `NO_MEETING_TODAY`) returns only `correct` (course + time to redirect), never the student or their attendance. The stricter rule wins. If the owner wants the name shown on a wrong-door card, that is a decision to reverse here.
+- A retry stays bound to the meeting of the original attempt (`useScanner` remembers it per `clientScanId`).
+- `/checkin/sync` refuses a `scannedAt` older than 24 h (`fields.scannedAt = EXPIRED`) — the device clock is not trusted further back (SBR-03, SCN-QUE-06).
+- Backend note: a real database needs a unique constraint on (ticketId, meetingId) where `undoneAt` is null; the mock is single-threaded and cannot show that race.

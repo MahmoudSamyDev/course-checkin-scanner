@@ -17,7 +17,7 @@ Agents update this file in every loop iteration (`AGENTS.md` §5.2). Phase defin
 | S4 | Design system in code | 🧪 | Specified in `DESIGN_SYSTEM.md`; this phase implements it. `VerdictCard` last and signed off outdoors |
 | S5 | Mock data & contract | 🧪 | Includes the **dev clock panel** (SMK-03). **Review point M1** |
 | S6 | Home — the active meeting | 🧪 | |
-| S7 | Scan — the door | ⬜ | Independent review of the verdict order + idempotency |
+| S7 | Scan — the door | 🧪 | Independent review of the verdict order + idempotency |
 | S8 | Students, student sheet & profile | ⬜ | **Review point M2** — the door works end to end |
 | S9 | Offline queue (Should) | ⬜ | Droppable; must never imply an admission |
 | S10 | QA, accessibility & hardening | ⬜ | Two physical devices, one low-end |
@@ -106,3 +106,6 @@ Legend: ⬜ not started · 🔄 in progress · 🧪 built, not device-verified �
 
 ### Phase S6 — Home: 🧪 built, not device-verified
 Home (`features/home/HomeScreen.tsx`): active meeting from `GET /checkin/active` (30 s polling, pull-to-refresh), TitleBlock, WindowGauge (one server-time tick), Tally, Start scanning (enabled only in an open window), door picker (`domain/door.ts`, session slice, toast when the chosen door closes), window-not-open / next-meeting / nothing-scheduled / error / skeleton states, dev-panel long-press. Scan is a placeholder tab. **Not built yet:** recent scans (needs S7 data), "Open the students list" action (needs S8's tab). Tests: `door.test.ts`, `HomeScreen.test.tsx` against the mock at each clock preset. Device rows: D-18…D-22 apply.
+
+### Phase S7 — Scan: 🧪 built, not device-verified
+Pure scan state machine (`scanMachine.ts`: 3 s sliding repeat window, one request per read, on-device shape check, retry reuses `clientScanId`, stale answers dropped), `useScanner` (4 s timeout path, haptics, recent scans, retry bound to the original meeting), `ScanScreen` (camera gated on focus + open window + permission + foreground + online; permission/closed/offline/choose-door states; viewfinder, controls, verdict card, hint, keep-awake), Home recent-scans list. 875 tests green. **Independent review** by a fresh agent found 4 real defects, all fixed (SD-034). Camera, haptics feel, real QR reads: D-23…D-34, D-77…D-80.

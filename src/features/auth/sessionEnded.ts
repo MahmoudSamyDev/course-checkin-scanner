@@ -1,6 +1,7 @@
 import type { SessionEndReason } from "@/domain/auth";
 import { api } from "@/store/api";
 import { sessionEnded } from "@/store/slices/auth";
+import { recentCleared } from "@/store/slices/recent";
 import { doorCleared } from "@/store/slices/session";
 import type { AppDispatch } from "@/store/store";
 
@@ -13,4 +14,5 @@ export function handleSessionEnded(dispatch: AppDispatch, reason: SessionEndReas
   dispatch(sessionEnded(reason));
   dispatch(api.util.resetApiState());
   dispatch(doorCleared());
+  dispatch(recentCleared());
 }

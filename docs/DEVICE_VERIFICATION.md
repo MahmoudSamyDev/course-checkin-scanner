@@ -164,6 +164,15 @@
 | D-75 | Hermes: `Intl` is not used for time; Cairo times show correctly when the phone is set to another time zone | cairo.ts | change phone zone | |
 | D-76 | The centre phone in `src/config/centre.ts` is a placeholder — replace before S10 | SCN-AUTH-09 | — | |
 
+### S7
+
+| # | Check | Requirement | How | Result |
+|---|---|---|---|---|
+| D-77 | A response lost on the way back after the server recorded an admission: the assistant never sees the "admitted" card (late reply is dropped once the card was cleared). Confirm the roster still shows the student and nothing double-records | SBR-07 | Dev panel slow 4 s, scan, background the app | |
+| D-78 | The 4-second "can't read it?" hint appears and clears when a card opens (its timer has no automated test) | SCN-SCAN-11 | Point the camera at nothing | |
+| D-79 | A code held in front of the camera never re-fires after the card closes | SCN-SCAN-04 | Hold a ticket still for 10 s | |
+| D-80 | Camera permission flows incl. "blocked → Settings" return without a crash | SAC-12 | Deny twice, then allow in OS settings | |
+
 ## Defects found
 
 *(the test session appends here; one row per defect, with the D-id it came from, so the build session can fix them in one pass)*

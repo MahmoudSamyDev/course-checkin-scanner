@@ -33,6 +33,8 @@ import type { Authenticated } from "./guard";
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
+/** SCN-QUE-06: a queued scan older than this is refused — the device clock cannot be trusted further back. */
+const QUEUE_MAX_AGE_MS = DAY;
 const iso = (ms: number) => new Date(ms).toISOString();
 
 // ── Reading the world ──────────────────────────────────────────────────────────────────────────
@@ -181,12 +183,20 @@ function evaluate(input: Evaluation): Verdict {
 
   // 4. The answer. The student appears only for a ticket that is genuine and the centre's own
   //    (SBR-11): never for a code we could not verify, nor before the window check (row 3 comes
-  //    first, so the signature was never looked at).
+  //    first, so the signature was never looked at). A ticket for ANOTHER session reveals only
+  //    where it belongs (`correct`), not who holds it or their attendance (SBR-11, SD-034).
   const knowsTicket =
     ticket !== undefined &&
     booking !== undefined &&
     signatureValid &&
-    !["MALFORMED", "WINDOW_CLOSED", "INVALID_SIGNATURE", "NOT_FOUND"].includes(code);
+    ![
+      "MALFORMED",
+      "WINDOW_CLOSED",
+      "INVALID_SIGNATURE",
+      "NOT_FOUND",
+      "WRONG_SESSION",
+      "NO_MEETING_TODAY",
+    ].includes(code);
 
   const student = knowsTicket ? world.students.find((s) => s.id === booking?.studentId) : undefined;
 
@@ -461,10 +471,8 @@ export const checkinRoutes: Route[] = [
       }
 
       record.undoneAt = now;
-      // The idempotent replay of the scan that created it must not resurrect a record.
-      for (const [key, verdict] of idempotency) {
-        if (verdict.checkIn?.id === record.id) idempotency.delete(key);
-      }
+      // The idempotency entry is KEPT: a retry of the scan that created this record returns the
+      // original verdict and never creates a second record (SBR-07, SD-034).
       const meeting = getWorld().meetings.find((m) => m.id === record.meetingId) as MeetingRec;
       return ok({
         checkInId: record.id,
@@ -494,6 +502,16 @@ export const checkinRoutes: Route[] = [
         const scan = (raw ?? {}) as Record<string, unknown>;
         // Offline scans are judged at the moment they happened at the door, never later than now.
         const at = typeof scan.scannedAt === "string" ? Date.parse(scan.scannedAt) : NaN;
+        if (!Number.isNaN(at) && at < serverNow - QUEUE_MAX_AGE_MS) {
+          return {
+            clientScanId: str(scan.clientScanId) ? scan.clientScanId : null,
+            error: {
+              code: "VALIDATION_FAILED",
+              message: "Too old to sync.",
+              fields: { scannedAt: "EXPIRED" },
+            },
+          };
+        }
         const when = Number.isNaN(at) ? serverNow : Math.min(at, serverNow);
         const res = runScan({ body: scan }, caller, "confirm", when);
         return {

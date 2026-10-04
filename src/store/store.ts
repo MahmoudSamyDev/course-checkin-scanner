@@ -1,6 +1,7 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { api } from "./api";
 import authReducer from "./slices/auth";
+import recentReducer from "./slices/recent";
 import queueReducer from "./slices/queue";
 import sessionReducer from "./slices/session";
 
@@ -11,6 +12,7 @@ export function createStore() {
       auth: authReducer,
       session: sessionReducer,
       queue: queueReducer,
+      recent: recentReducer,
       [api.reducerPath]: api.reducer,
     },
     middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(api.middleware),
