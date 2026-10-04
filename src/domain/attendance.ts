@@ -43,3 +43,37 @@ export function filterCounts(students: readonly RosterStudent[]): Record<Attenda
   const { arrived, expected } = tallyOf(students);
   return { ALL: expected, ARRIVED: arrived, NOT_YET: expected - arrived };
 }
+
+// ── Search (SCN-STU-04) ─────────────────────────────────────────────────────────────────────────
+
+/** Case-, diacritic- and alef/yaa/ta-marbuta-insensitive, so "احمد" finds "أحمد" and "منه" finds "منة". */
+export function normalizeText(text: string): string {
+  return text
+    .normalize("NFKD")
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .toLowerCase()
+    .trim();
+}
+
+/**
+ * Every typed word must match the start of some word of the name (Arabic or English), or appear
+ * in the phone or the booking reference (so the last four characters of a reference work).
+ */
+export function matchesTerm(student: RosterStudent, term: string): boolean {
+  const tokens = normalizeText(term).split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) return true;
+
+  const words = normalizeText(`${student.name.ar} ${student.name.en ?? ""}`).split(/\s+/);
+  const phone = student.phone;
+  const reference = student.reference.toLowerCase();
+  return tokens.every(
+    (tok) => words.some((w) => w.startsWith(tok)) || phone.includes(tok) || reference.includes(tok),
+  );
+}
+
+export function searchRoster(students: readonly RosterStudent[], term: string): RosterStudent[] {
+  return students.filter((s) => matchesTerm(s, term));
+}

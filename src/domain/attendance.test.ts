@@ -87,3 +87,58 @@ describe("filterRoster / filterCounts (SCN-STU-05)", () => {
     expect(c.ARRIVED + c.NOT_YET).toBe(c.ALL);
   });
 });
+
+import { matchesTerm, normalizeText, searchRoster } from "./attendance";
+
+describe("search (SCN-STU-04, SAC-06)", () => {
+  const s = (ar: string, en: string | null, ref: string, phone: string): RosterStudent => ({
+    ...student("x", ar, false),
+    name: { ar, en },
+    reference: ref,
+    phone,
+  });
+  const omar = s("عمر عادل فتحي", "Omar Adel Fathy", "KM-2610-7QX4PD", "01000000101");
+  const ahmed = s("أحمد رضا جلال", null, "KM-2610-4WK9NB", "01100000106");
+  const manna = s("منة الله حسن", "Mennatallah Hassan", "KM-2610-8BG4VT", "01122200114");
+
+  it("normalizes diacritics, alef forms, yaa and ta marbuta", () => {
+    expect(normalizeText("أحمد")).toBe("احمد");
+    expect(normalizeText("عُمَر")).toBe("عمر");
+    expect(normalizeText("منة")).toBe("منه");
+    expect(normalizeText("على")).toBe("علي");
+    expect(normalizeText("  OMAR ")).toBe("omar");
+  });
+
+  it.each([
+    [omar, "عمر", true],
+    [omar, "عما", false],
+    [omar, "عادل", true], // any word, not just the first
+    [omar, "فت", true],
+    [omar, "omar", true],
+    [omar, "OMAR fat", true], // every token must match, in any order
+    [omar, "fat omar", true],
+    [omar, "ahmed", false],
+    [ahmed, "احمد", true], // typed without the hamza
+    [manna, "منه", true],
+    [manna, "منة", true],
+    [omar, "7QX4PD", true], // reference
+    [omar, "4pd", true], // last characters of the reference (SAC-06)
+    [omar, "0100000010", true], // phone
+    [omar, "", true], // empty term matches everyone
+    [omar, "   ", true],
+  ])("%#: %j", (st, term, expected) => {
+    expect(matchesTerm(st, term)).toBe(expected);
+  });
+
+  it("an Arabic-only student is found by Arabic and never crashes on a null English name", () => {
+    expect(matchesTerm(ahmed, "رضا")).toBe(true);
+    expect(matchesTerm(ahmed, "null")).toBe(false);
+  });
+
+  it("searchRoster filters and keeps order", () => {
+    expect(searchRoster([omar, ahmed, manna], "ا").map((x) => x.reference)).toEqual([
+      "KM-2610-4WK9NB",
+      "KM-2610-8BG4VT",
+    ]);
+  });
+});
