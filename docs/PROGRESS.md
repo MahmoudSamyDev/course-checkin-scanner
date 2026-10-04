@@ -26,56 +26,17 @@ Agents update this file in every loop iteration (`AGENTS.md` §5.2). Phase defin
 
 Legend: ⬜ not started · 🔄 in progress · 🧪 built, not device-verified · ✅ done (device-verified) · ⚠️ done with notes · ⛔ blocked
 
-## Handoff — where to continue (2026-10-04)
+## Handoff — where to continue (end of S5, review point M1)
 
-**State:** no application code has been written. The repository is the product owner's Expo boilerplate exactly as delivered, plus this documentation set. Nothing has been deleted, renamed or restyled yet.
+**State:** S1–S5 are built 🧪 (not device-verified). `npm run typecheck`, `npm run lint` and `npm test` (803 tests) pass; a production `expo export` contains no mock, fixtures, dev panel or gallery. Local git repo, branch `chore/clear-boilerplate`, one commit per phase. Nothing pushed.
 
-Two things that would otherwise have blocked S1 are already done:
-- **`assets/fonts/brand/`** — the six brand TTFs (Alexandria 600/700, IBM Plex Sans Arabic 400/500/600/700), both OFL licences, and a README. Static, full-script, with internal names normalised so iOS and Android resolve them identically (SD-021). S1 only wires them into `app.json` and `tailwind.config.js`.
-- **`.env.example`** — `EXPO_PUBLIC_API_URL`, `_API_TIMEOUT`, `_API_MOCKING`. Copy it to `.env` before the first `npx expo start`, or `src/configs/env.ts` throws at import and the app is a white screen (B-11).
+**What the owner does at M1 (≈10 minutes):** `cp .env.example .env` (mocking on), `npx expo start`, open in Expo Go on a physical Android phone. Sign in `01000000001` / `scanner-demo`; activate `01000000002` + `K7P2QX9M` (the mock clock is the real one, so use a fresh reset if the code looks expired — the code expires 11 Oct 2026). Profile tab → **Dev panel** (clock presets, two doors, offline/500, fixtures that render the real verdict card) and **Component gallery**. Work through `docs/DEVICE_VERIFICATION.md` rows D-58…D-76 as far as wanted; D-13 (verdict card outdoors) matters most.
 
-Still missing and not blocking: the app icon and splash art (S1 step 2 can start from a plain `cyan-deep` title-block mark), and an Expo account + EAS project (first needed in **S10**, not S2).
+**Next (after M1, unless the owner asks for changes):** S6 Home → S7 Scan (plan mode; independent review of verdict order + idempotency) → S8 Students & profile (M2) → S9 queue. The building blocks are ready: `features/checkin/api.ts` (hooks, tags, polling constants, 4 s check-in timeout), `features/scan/verdictCopy.ts`, `WindowGauge`/`Tally`/`TitleBlock`/`VerdictCard`/`Viewfinder`/`ScanControls`/sheets/toast, `domain/verdict.ts` + `window.ts` + `attendance.ts`. Still to write for the scan flow: camera permission states, repeat-scan suppression, haptics/sound (`expo-audio`, `expo-keep-awake` not yet installed).
 
-**Documents in place**
+**Rules that bit during S1–S5:** RNTL 14 is async (`await render/fireEvent/unmount`); `onQueryStarted` must try/catch `queryFulfilled`; `it.each` rows must match the callback's arity; Jest needs `immer`/`query-string` in `transformIgnorePatterns`; never read the device clock outside `serverClock`/mock; never edit `.env*` (permission-blocked).
 
-| File | What it is for |
-|---|---|
-| `AGENTS.md` / `CLAUDE.md` | The operating manual. Read first, every session |
-| `docs/BOILERPLATE_AUDIT.md` | The map of this repository: every file keep / restyle / delete, the 12 fixes, the target structure, the dependency list |
-| `docs/SRS.md` | Behaviour. **§7.4 (the verdict decision table) is the heart of the product** |
-| `docs/PRD.md` | Scope, priorities, personas, MP1–MP8 |
-| `docs/DESIGN_SYSTEM.md` | Tokens, components, the five designed states, ASCII compositions for every screen |
-| `docs/MARKET_RESEARCH.md` | Why the product is shaped this way; the six platform constraints in §4 |
-| `docs/PHASES.md` | S0–S12, the loop, the S1 clean-up order, the S4 component order |
-| `docs/DUMMY_DATA.md` | The mock seed and the Arabic copy for every state |
-| `docs/DECISIONS.md` | SD-001…SD-022 — read before questioning any design choice |
-| `docs/DEVICE_VERIFICATION.md` | The 57 checks deferred to a real phone. **Append to it every phase** |
-| `docs/agent/*` | Engineering, design, quality standards; the Claude-ecosystem curriculum |
-
-**S1 — Clear the boilerplate, in order** (full detail in `PHASES.md` §4 and `BOILERPLATE_AUDIT.md`)
-
-1. Branch `chore/clear-boilerplate`; commit after each step below.
-2. Rebrand `app.json` **first** — name, slug, scheme, `com.karimmostafa.scanner`, icons, splash; add the `expo-camera` and `expo-secure-store` plugins. Doing this before the first native build keeps the Khuta identifiers out of EAS.
-3. Fonts: delete the 13 Rubik/Tajawal files; declare the six already-present TTFs from `assets/fonts/brand/` in the `expo-font` plugin (drop `useFonts`); fix the splash-hide effect. Read `assets/fonts/brand/README.md` first.
-4. Tokens: rewrite `tailwind.config.js`, add `src/theme/tokens.ts`, delete `src/configs/customDesign.ts` and the three `@apply` component classes.
-5. Delete screens per `BOILERPLATE_AUDIT.md` §2 — sign-up, every OTP screen, the password-reset chain, `SetupProfile`, `accountSure`, `AccountCreationDone`, `DeleteAccountPerminantly`, the notification modal, `RateAppModal`, `DocumentCaptureInput`, `UploadFile`, Khuta images.
-6. Rename to the target structure (`src/UI` → `src/components`, `src/api` → `src/services` + `src/features/*/api.ts`); fix `@/*` imports in one pass; typecheck.
-7. Fix the store (B-01 — `authSlice` is currently never registered, so `clearUser()` in `app/_layout.tsx` is a silent no-op).
-8. One `src/services/tokenStore.ts` over `expo-secure-store`, two keys; rename every `khuta.*` storage key.
-9. All request logging behind `__DEV__`; never log a body.
-10. Move every surviving Arabic string into `src/i18n/messages/ar.ts` with an `en.ts` counterpart.
-11. Exit check: the brand search in `BOILERPLATE_AUDIT.md` §4 returns nothing (it gives both a Git Bash and a PowerShell form — use the one your shell supports), and `npm run typecheck && npm run lint` pass.
-
-**Then:** S2 (toolchain; needs a **physical Android phone** with Expo Go — stop and ask if one isn't reachable) → S3 auth → S4 components → S5 mock → S6–S8 the product. No EAS build is needed until S10.
-
-**Notes for whoever continues**
-
-- The product owner pinned every version in `package.json` for build reliability. **Do not upgrade anything**, and add packages only with `npx expo install`.
-- Tailwind 3.4 is correct here (NativeWind 4.1 requires it). It is not a mistake to align with the Website's Tailwind 4.
-- `expo-camera` needs a development build. If you find yourself about to build the scan flow without a device, stop — that is a §5.3 stop condition.
-- The backend does not exist. Everything before S11 runs on the mock transport, and the mock must match SRS §7.3 exactly.
-- Four reason codes and nine endpoints are **additions to the platform contract** (SRS §7.6). They must be carried to the Website backend team and the Dashboard's assistant phase; flag them again in every phase report that touches them.
-- Two Dashboard features are prerequisites for real use: "Issue activation code" and device revocation (DSH-ASS-05).
+**Open items / assumptions to carry:** SD-033 (WRONG_SESSION vs NO_MEETING_TODAY 7-day rule; contract additions for the backend), placeholder centre phone and app icon, `babel.config.js` lacks `nativewind/babel` (D-66 — verify styles apply on a device), Hermes `Intl` untested (time is computed instead), a few harmless "Jest environment torn down" warnings from RTK timers in `sac01.test.tsx`.
 
 ## Screen briefs
 
@@ -123,3 +84,22 @@ Still missing and not blocking: the app icon and splash art (S1 step 2 can start
 - **Why it matters:** the expensive part of agentic coding is re-deriving context. A good hand-off file is the cheapest performance optimisation available, and it is also what lets you drop to a smaller model without losing quality.
 - **Try it yourself:** open this folder in Claude Code with Sonnet and type `/model` to confirm, then just say "continue". It should read `PROGRESS.md`, announce S1 step 1, and start — without asking you what the project is.
 - **Docs:** https://code.claude.com/docs/en/memory · https://code.claude.com/docs/en/model-config
+
+### Phases S1–S5 — build-ahead: foundation, auth, design system, mock contract: 🧪 built, not device-verified
+
+**Delivered.** S1: boilerplate cleared (SD-023/024/025), app rebranded, fonts + tokens, store/tokenStore/apiClient fixed (B-01…B-12 except B-12's build). S2: Jest + ESLint rules (no raw hex, no left/right, no device clock, no console), i18n with six Arabic plural forms, server clock, mock transport, offline banner, error boundary, `eas.json`. S3: sign in, activation, first password, cold-start restore, single-flight refresh, session-end reasons, sign-out; SAC-01 and SAC-10 pass headlessly. S4: Button, IconButton, Field, Input, CodeInput, Badge, Chip, Card, TitleBlock, Avatar, ListRow, EmptyState, ScreenHeader, Skeleton, Tally, BottomSheet, ConfirmSheet, Toast, WindowGauge, VerdictCard, Viewfinder, ScanControls, dev gallery. S5: full SRS §7.3 mock over a deterministic seed with HMAC-signed tickets, `decideVerdict` (SRS §7.4 order, 135 tests), Cairo time, attendance rules, RTK Query check-in endpoints, verdict copy, strict Zod contract schemas + contract tests, dev clock panel.
+
+**Verified (headless):** typecheck, lint, 803 Jest tests, production bundle excludes mock/dev code. **Not verified:** everything in `DEVICE_VERIFICATION.md` (D-58…D-76 added).
+
+**Needs a human eye.** The verdict card's solid-colour look in daylight and the "لم يُسجَّل" wording; first-launch RTL reload on an English-system phone; whether NativeWind classes apply at all in Expo Go (D-66); keyboard behaviour of the auth screens on a 360 px phone.
+
+**API contract:** additions listed in SD-032/SD-033 (nine endpoints + four reason codes from SRS §7.6, plus `PHONE_TAKEN`, machine-token `fields`, `retryAfterSeconds`/`attemptsRemaining`, undo error tokens) must be carried to the Website backend; the Zod schemas in `src/services/contract/schemas.ts` are the proposal.
+
+**Deviations:** Khuta components deleted rather than restyled (SD-024); base components built before the S3 screens; tests use real mock transport rather than per-test fakes.
+
+**🎓 Claude ecosystem lesson — Plan mode as a deletion gate, and tests as the only reviewer**
+- **Concept:** plan mode makes Claude read and propose before it may change anything; you approve the plan, not each edit.
+- **How we used it here:** S1 deletes half the repo, so the run started in plan mode. The plan caught three things the docs missed: the folder wasn't a git repo, the "brand search returns nothing" check can never pass literally, and the plugins needed packages installed first.
+- **Why it matters:** unattended runs have no human watching, so the approved plan plus a green test suite are the only guardrails. Several real bugs were caught only because the tests were strict (a seed phone with 10 digits, an unhandled promise rejection in `onQueryStarted`, a leaked `expo-localization` plugin).
+- **Try it yourself:** ask for a risky refactor, press Shift+Tab to enter plan mode, and read the plan before approving.
+- **Docs:** https://code.claude.com/docs/en/common-workflows
