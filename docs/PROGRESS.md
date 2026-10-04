@@ -16,7 +16,7 @@ Agents update this file in every loop iteration (`AGENTS.md` §5.2). Phase defin
 | S3 | Auth & activation | 🧪 | |
 | S4 | Design system in code | 🧪 | Specified in `DESIGN_SYSTEM.md`; this phase implements it. `VerdictCard` last and signed off outdoors |
 | S5 | Mock data & contract | 🧪 | Includes the **dev clock panel** (SMK-03). **Review point M1** |
-| S6 | Home — the active meeting | ⬜ | |
+| S6 | Home — the active meeting | 🧪 | |
 | S7 | Scan — the door | ⬜ | Independent review of the verdict order + idempotency |
 | S8 | Students, student sheet & profile | ⬜ | **Review point M2** — the door works end to end |
 | S9 | Offline queue (Should) | ⬜ | Droppable; must never imply an admission |
@@ -103,3 +103,6 @@ Legend: ⬜ not started · 🔄 in progress · 🧪 built, not device-verified �
 - **Why it matters:** unattended runs have no human watching, so the approved plan plus a green test suite are the only guardrails. Several real bugs were caught only because the tests were strict (a seed phone with 10 digits, an unhandled promise rejection in `onQueryStarted`, a leaked `expo-localization` plugin).
 - **Try it yourself:** ask for a risky refactor, press Shift+Tab to enter plan mode, and read the plan before approving.
 - **Docs:** https://code.claude.com/docs/en/common-workflows
+
+### Phase S6 — Home: 🧪 built, not device-verified
+Home (`features/home/HomeScreen.tsx`): active meeting from `GET /checkin/active` (30 s polling, pull-to-refresh), TitleBlock, WindowGauge (one server-time tick), Tally, Start scanning (enabled only in an open window), door picker (`domain/door.ts`, session slice, toast when the chosen door closes), window-not-open / next-meeting / nothing-scheduled / error / skeleton states, dev-panel long-press. Scan is a placeholder tab. **Not built yet:** recent scans (needs S7 data), "Open the students list" action (needs S8's tab). Tests: `door.test.ts`, `HomeScreen.test.tsx` against the mock at each clock preset. Device rows: D-18…D-22 apply.
