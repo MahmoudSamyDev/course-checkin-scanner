@@ -1,0 +1,110 @@
+# Decisions & Assumptions — Scanner app
+
+Append-only log. Every decision an agent makes that isn't already written in the SRS/PRD goes here, with its reason, so the next session doesn't re-litigate it. Format: **SD-xxx · date · decision · why · consequence**.
+
+Numbering continues across phases. Decisions taken during documentation and setup (S0–S4) are SD-001…SD-022; feature phases start at SD-023.
+
+---
+
+## S0–S4 — Documentation and design
+
+### SD-001 · 2026-10-04 · The app's unit of work is a **meeting**, not a session or a course
+The brief said "current session". But check-ins are recorded per `(ticketId, meetingId)` (Website DR-16, BR-10), and a session runs several dated meetings (DR-10). Scanning against a session would break the unique constraint and make "already checked in" meaningless across a 4-week course.
+**Consequence:** every scan carries an explicit `meetingId`; Home shows the session for context only. SBR-04.
+
+### SD-002 · 2026-10-04 · Sign-in identity is the **phone number**, not email
+Dashboard DR-21 makes an assistant's `phoneE164` required and unique (DBR-14) and `email` optional. Email login would fail for an assistant without one, which is the common case for centre staff.
+**Consequence:** SCN-AUTH-01. Changing the phone therefore changes the login identity, which is why SCN-PRO-03 requires the current password for that one field.
+
+### SD-003 · 2026-10-04 · First access is an **activation code** issued in the Dashboard, not a password handed over
+Alternative considered: the Dashboard sets an initial password and the app forces a change on first login. Rejected — it means a real password travelling over WhatsApp, and a window where a working password exists that nobody set.
+**Consequence:** one extra screen (`/(auth)/activate`), the `ActivationCode` entity (SDR-05), and a new Dashboard feature (SD-DEP-03). Closes Dashboard DSH-ASS-05 and Website FR-INT-03.
+
+### SD-004 · 2026-10-04 · The scan window is **server-decided**; the client only renders a countdown
+Attendance apps are a well-documented target for device-clock spoofing. A client-side window check is one Settings toggle away from being bypassed.
+**Consequence:** SBR-02/03, SCN-GEN-08, a `serverClock` service, and `Date.now()` banned outside it by ESLint. SAC-02 explicitly tests a forward-set clock.
+
+### SD-005 · 2026-10-04 · Window = **60 min before start → 30 min after end**, both configurable
+60 minutes matches the Dashboard's existing manual-check-in rule (DBR-13), so the two apps agree. 30 minutes after the end covers the late arrival who still attended.
+**Consequence:** SDR-03 adds `scanOpensBeforeMinutes` and `scanClosesAfterMinutes` to SiteSettings. Open question SQ-02 for the client.
+
+### SD-006 · 2026-10-04 · Any active assistant may work any open door (no assignment model in V1)
+The Dashboard has no concept of assigning an assistant to a session or meeting, and inventing one would mean building a Dashboard feature before this app can be used.
+**Consequence:** SG14 is handled by the door picker (SCN-HOME-07) instead of by assignment. Assumption SA-04; a real assignment model is a later phase if the centre grows.
+
+### SD-007 · 2026-10-04 · The scan path calls **`/checkin/confirm` directly**, not `verify` then `confirm`
+Website FR-INT-01/02 define both. Two round trips at a door doubles the latency for no benefit: scanning *is* the intent to admit, and `confirm` returns the same verification result plus the record.
+**Consequence:** `verify` is kept in the contract (unchanged) and used by the read-only "check a ticket" path and by tests. SCN-SCAN-06. Halves p95 scan-to-verdict.
+
+### SD-008 · 2026-10-04 · Four reason codes **added** to the frozen set
+Website FR-INT-05 freezes the algorithm and the FR-INT-01 codes so tickets issued today stay valid. It does not forbid *adding* codes. `WRONG_SESSION` is the most likely real-world rejection (two courses the same evening); `WINDOW_CLOSED`, `ASSISTANT_INACTIVE` and `DEVICE_REVOKED` have no existing equivalent.
+**Consequence:** SRS §7.4 marks them; §7.6 flags them for the backend; existing codes keep their meaning exactly. Logged in the SRS revision history.
+
+### SD-009 · 2026-10-04 · Offline scanning is **blocked in V1**; the queue is its own later phase (S9)
+Verifying a signature offline would require shipping the HMAC secret into the APK (SC-05) — not acceptable. So an offline scan can only be *recorded*, never *verified*. Blocking loudly, with the Dashboard's printed roster as the fallback, is the honest V1. The queue is genuinely useful but it is a feature with its own failure modes, and it must never imply a student was admitted.
+**Consequence:** SCN-SCAN-14 is Must (block) / Should (queue). SAC-09 covers both. Open question SQ-08.
+
+### SD-010 · 2026-10-04 · The offline queue stores **no student data**
+Considered and rejected: pre-downloading the roster (hashed or encrypted) so offline scans could be matched locally. That puts student PII on a personal phone for a 30-minute benefit, and creates a revocation-staleness problem.
+**Consequence:** SCN-QUE-01 stores `{ clientScanId, payload, meetingId, scannedAt }` only. SNFR-PRIV-03.
+
+### SD-011 · 2026-10-04 · Assistants see **no email and no money**, ever
+Luma's "check-in staff" role is the right model: scan, check in, see today's list, nothing else. The assistant needs a phone number (to call the student standing outside) but has no business seeing what anyone paid.
+**Consequence:** SCN-GEN-09, SCN-STU-03, SNFR-PRIV-01. Showing an amount anywhere in this app is a defect, not a feature.
+
+### SD-012 · 2026-10-04 · Changing language **reloads the app**
+React Native cannot flip layout direction live; `I18nManager.forceRTL` needs a restart. The alternatives were an Arabic-only V1 (loses platform parity) or a pretend switch that leaves the layout mirrored wrongly.
+**Consequence:** SCN-GEN-03 — the setting states it and calls `Updates.reloadAsync()` after confirmation. Copy is externalised from S1 so English is never retrofitted.
+
+### SD-013 · 2026-10-04 · Mock API is an **axios adapter**, not MSW
+The Dashboard uses MSW successfully in a browser. Under React Native's Hermes/fetch stack MSW is fragile and version-sensitive, and the app already routes everything through one axios client — so intercepting at the adapter is both simpler and closer to the real transport.
+**Consequence:** SMK-01, `src/services/mock/`, dynamic import so it tree-shakes out of release builds.
+
+### SD-014 · 2026-10-04 · Build the **dev clock panel** in S5, before any window-dependent feature
+Otherwise every test of the window rule waits for a real evening, and the four window states never get verified properly.
+**Consequence:** SMK-03. Dev builds only, behind a long-press on the Home title.
+
+### SD-015 · 2026-10-04 · Tokens move to `expo-secure-store` as **two short keys**
+The boilerplate keeps access + refresh + user in one AsyncStorage JSON blob. AsyncStorage is unencrypted, and SecureStore values are unreliable above ~2048 bytes — so a single blob containing the profile would be both the wrong store and the wrong shape.
+**Consequence:** B-02/B-04, one `tokenStore` service, SNFR-SEC-02. The profile stays in memory and the RTK Query cache.
+
+### SD-016 · 2026-10-04 · Bearer tokens, not an httpOnly cookie
+The Dashboard uses a cookie session because it is a browser SPA where that is strictly better. A native app has no XSS surface of that kind, cannot benefit from `SameSite`, and needs explicit refresh-token rotation and multi-device revocation.
+**Consequence:** SRS §7.2. `X-Client: scanner` and `X-Client-Version` on every request so the backend can refuse an old build.
+
+### SD-017 · 2026-10-04 · Undo is allowed for **the assistant's own check-in, within 5 minutes**
+A mis-scan at a door is common and the owner isn't there. Unlimited undo would let an assistant quietly remove attendance; no undo means a phone call for every mistake.
+**Consequence:** SBR-08, soft delete with `undoneAt`/`undoneBy` (Dashboard DR-16a), audited. `undoWindowMinutes` in SiteSettings (SDR-03). Open question SQ-04.
+
+### SD-018 · 2026-10-04 · The app is paper-white; **only the scan screen is dark**
+A camera preview inside a white sheet is unusable; a dark app on a drafting-paper platform is off-brand and makes the roster a worse reading surface.
+**Consequence:** DESIGN_SYSTEM §3.2 adds four `scan-*` tokens and nothing else. No new brand colours.
+
+### SD-019 · 2026-10-04 · Fonts are replaced with the platform pair, obtained as **TTF**
+The boilerplate ships Rubik + Tajawal (13 files) from the previous product. The platform uses Alexandria + IBM Plex Sans Arabic — but React Native cannot load the Website's woff2 files.
+**Consequence:** B-09, SD-DEP-05, six TTF files from Google Fonts with their OFL licences. One brand across three apps.
+
+### SD-020 · 2026-10-04 · Tailwind stays at **3.4** (not v4 like the other two apps)
+NativeWind 4.1 requires Tailwind 3.4. The token *values* are shared with the Website and Dashboard; only the plumbing differs.
+**Consequence:** `DESIGN_SYSTEM.md` §10.2. Not a mistake to "fix" — an agent that upgrades Tailwind here breaks the build.
+
+### SD-021 · 2026-10-04 · The brand fonts ship as six static TTFs with their internal names rewritten to the filename stem
+Three problems had to be solved at once. React Native cannot load woff2, so the Website's and Dashboard's font files are unusable here — and those files are additionally **subset by script** (`alexandria-arabic` + `alexandria-latin`), which RN cannot combine into one family. Alexandria is published upstream only as a **variable** font, and variable TTFs are unreliable with RN on Android. And with the `expo-font` config plugin, **Android resolves a font by its asset filename while iOS resolves it by the PostScript name** — upstream those disagree (`Alexandria SemiBold` vs `Alexandria-SemiBold`), which yields the classic bug where type is right on Android and silently falls back to the system font on iOS.
+**Consequence:** the files were taken from the upstream `google/fonts` repository (OFL-1.1, licences included), Alexandria was instanced to static 600 and 700 faces with `fonttools`, and every internal name (family, full name, PostScript, typographic family) was set equal to the filename stem — so one file is one `fontFamily` on both platforms, the same pattern the original boilerplate used for `Rubik-Bold`. They live in `assets/fonts/brand/` with a README. **Closes SD-DEP-05.** If a weight is ever regenerated, rewrite the names the same way or iOS will fall back silently.
+
+### SD-022 · 2026-10-04 · **Correction** — scanning is developed in Expo Go; EAS builds move from S2 to S10
+The first draft of these documents stated that `expo-camera` cannot run in Expo Go and made an installed EAS development build a hard gate before S6. **That was wrong.** The Expo SDK 54 camera reference carries an "Included in Expo Go" badge, and barcode scanning works there (there is even an upstream issue titled "Not reading Barcode on DevBuild but works fine on Expo Go"). The error was an unverified assumption, not something any source said.
+
+What a build *is* genuinely needed for, and why S10 is the right home for it:
+1. **Config-plugin native config** — the Arabic `cameraPermission` string reaches `NSCameraUsageDescription` only in a built app; in Expo Go, iOS shows Expo's own generic prompt. So SCN-SCAN-01's permission copy can only be *verified* on a build.
+2. **Branded icon, splash, `kmscanner://` scheme, edge-to-edge** — all applied at native build time.
+3. **Honest performance.** Expo Go's development runtime is not a fair basis for SNFR-PERF-03 (≤ 1 s scan-to-verdict) or SNFR-PERF-05 (30 minutes of continuous scanning without thermal throttling). Measuring those in Expo Go would produce numbers that flatter the app.
+4. **Distribution** — the assistants cannot install the app at all without one (S11).
+
+**Consequence:** S2 writes `eas.json` but builds nothing; it needs only a **physical Android phone** with Expo Go (a simulator has no usable camera, which is the real device requirement). S6–S9 develop the whole door flow in Expo Go. S10 produces the first builds and re-runs the permission, performance and native-config checks on them. The Expo account is off the critical path until S10. Corrected in: SRS §2.4 and SD-DEP-04, PRD §10, PHASES §1/§3/§6, MARKET_RESEARCH §4, BOILERPLATE_AUDIT B-12, `agent/engineering.md`, `AGENTS.md`-adjacent `CLAUDE.md`, `README.md`, this log.
+
+---
+
+## S5+ — Implementation
+
+*(append below; keep the newest last)*

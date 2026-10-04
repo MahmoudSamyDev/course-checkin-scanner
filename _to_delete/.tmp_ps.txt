@@ -1,0 +1,14 @@
+**Git Bash** (available when Git for Windows is installed, which is what Claude Code prefers):
+
+```bash
+grep -ri "khuta\|0061FF\|0F3A5F\|rubik\|tajawal\|خُطًى" . --exclude-dir=node_modules
+```
+
+**PowerShell** (what Claude Code falls back to without Git for Windows):
+
+```powershell
+Get-ChildItem -Recurse -File | Where-Object { $_.FullName -notmatch 'node_modules|\.git\\' } |
+  Select-String -Pattern 'khuta|0061FF|0F3A5F|rubik|tajawal|خُطًى'
+```
+
+Either must return **nothing**.
