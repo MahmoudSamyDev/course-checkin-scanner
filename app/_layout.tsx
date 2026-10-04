@@ -1,50 +1,54 @@
-import { useFonts } from "expo-font";
-import { SplashScreen, Stack } from "expo-router";
-import { useEffect } from "react";
-import { I18nManager } from "react-native";
-import { Provider } from "react-redux";
-import { store } from "@/redux/store";
-import { setOnUnauthorized } from "@/api/axiosClient";
-import { clearUser } from "@/redux/Slices/authSlice";
-import { clearProfile } from "@/redux/Slices/Profile/profileSlice";
 import "./global.css";
+import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
+import { Provider } from "react-redux";
+import StartupError from "@/components/StartupError";
+import { envError } from "@/config/env";
+import { useRestoreSession } from "@/features/auth/useRestoreSession";
+import { applyDirection } from "@/i18n";
+import { setOnUnauthorized } from "@/services/apiClient";
+import { store } from "@/store/store";
+import { useAppSelector } from "@/store/hooks";
+import { selectAuthStatus, signedOut } from "@/store/slices/auth";
 
-I18nManager.allowRTL(true);
-I18nManager.forceRTL(true);
+// Fonts are declared in the expo-font config plugin (native side) — nothing to wait for in JS.
+// The splash stays up until the session check has resolved, so a restored session never
+// flashes the sign-in screen.
+SplashScreen.preventAutoHideAsync();
+applyDirection();
 
-// When any authenticated request receives 401 and the refresh token is also expired,
-// the axios interceptor calls this to reset Redux state before routing to login.
-setOnUnauthorized(() => {
-  store.dispatch(clearUser());
-  store.dispatch(clearProfile());
-});
-export default function RootLayout() {
-  const [fontsLoaded] = useFonts({
-    "Rubik-Bold": require("../assets/fonts/Rubik-Bold.ttf"),
-    "Rubik-ExtraBold": require("../assets/fonts/Rubik-ExtraBold.ttf"),
-    "Rubik-Light": require("../assets/fonts/Rubik-Light.ttf"),
-    "Rubik-Medium": require("../assets/fonts/Rubik-Medium.ttf"),
-    "Rubik-Regular": require("../assets/fonts/Rubik-Regular.ttf"),
-    "Rubik-SemiBold": require("../assets/fonts/Rubik-SemiBold.ttf"),
-    "Tajawal-Black": require("../assets/fonts/Tajawal-Black.ttf"),
-    "Tajawal-Bold": require("../assets/fonts/Tajawal-Bold.ttf"),
-    "Tajawal-ExtraBold": require("../assets/fonts/Tajawal-ExtraBold.ttf"),
-    "Tajawal-ExtraLight": require("../assets/fonts/Tajawal-ExtraLight.ttf"),
-    "Tajawal-Light": require("../assets/fonts/Tajawal-Light.ttf"),
-    "Tajawal-Medium": require("../assets/fonts/Tajawal-Medium.ttf"),
-    "Tajawal-Regular": require("../assets/fonts/Tajawal-Regular.ttf"),
-  });
+// The refresh token was rejected: tokens are already cleared, send the app to sign-in.
+setOnUnauthorized(() => store.dispatch(signedOut()));
+
+function Shell() {
+  useRestoreSession();
+  const status = useAppSelector(selectAuthStatus);
 
   useEffect(() => {
-    if (fontsLoaded) {
-      SplashScreen.hideAsync();
-    }
+    if (status !== "unknown") SplashScreen.hideAsync();
+  }, [status]);
+
+  if (status === "unknown") return null;
+  return (
+    <>
+      <StatusBar style="dark" />
+      <Stack screenOptions={{ headerShown: false }} />
+    </>
+  );
+}
+
+export default function RootLayout() {
+  useEffect(() => {
+    if (envError) SplashScreen.hideAsync();
   }, []);
 
-  if (!fontsLoaded) return null;
+  if (envError) return <StartupError detail={envError} />;
+
   return (
     <Provider store={store}>
-      <Stack screenOptions={{ headerShown: false }} />
+      <Shell />
     </Provider>
   );
 }

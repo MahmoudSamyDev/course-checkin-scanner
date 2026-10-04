@@ -11,7 +11,7 @@ Agents update this file in every loop iteration (`AGENTS.md` §5.2). Phase defin
 | Phase | Name | Status | Notes |
 |---|---|---|---|
 | S0 | Setup & agent memory | ✅ | Skills copied to `.claude/skills/`; `AGENTS.md`, `CLAUDE.md`, `docs/agent/*`; `../SYSTEM.md` updated; **brand fonts + `.env.example` in place** |
-| S1 | Clear the boilerplate | ⬜ | **Next.** Order in `PHASES.md` §4; kill-list in `BOILERPLATE_AUDIT.md` §2/§4; 12 fixes in §3 |
+| S1 | Clear the boilerplate | 🧪 | Built 2026-10-04 — typecheck + lint green, Android bundle exports, scoped brand search empty (SD-023). Deviations: SD-024 (delete, not restyle). Device rows D-58…D-64 |
 | S2 | Foundation & toolchain | ⬜ | Needs a **physical Android phone** with Expo Go (a simulator has no usable camera). `eas.json` is written here; the build itself waits for S10 |
 | S3 | Auth & activation | ⬜ | |
 | S4 | Design system in code | ⬜ | Specified in `DESIGN_SYSTEM.md`; this phase implements it. `VerdictCard` last and signed off outdoors |

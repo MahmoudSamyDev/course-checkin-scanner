@@ -1,71 +1,43 @@
-import { Tabs } from "expo-router";
-import { View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import TabLabel from "@/UI/navigations/TabLabel";
-import { customDesign } from "@/configs/customDesign";
 import { Ionicons } from "@expo/vector-icons";
-import type { ComponentProps } from "react";
+import { Tabs } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { t } from "@/i18n";
+import { colors, fonts, sizes } from "@/theme/tokens";
 
-function TabIcon({
-  focused,
-  iconName,
-  title,
-}: {
-  focused: boolean;
-  iconName: ComponentProps<typeof Ionicons>["name"];
-  title: string;
-}) {
-  return (
-    <View className="flex-1 items-center">
-      <Ionicons
-        name={iconName}
-        size={20}
-        color={focused ? customDesign.main : customDesign.darkGrey}
-      />
-      <TabLabel title={title} focused={focused} />
-    </View>
-  );
-}
-
-function TabsLayout() {
+// Two placeholder tabs for S1; the four real ones (Home · Scan · Students · Profile) land in S6–S8.
+export default function TabsLayout() {
   const insets = useSafeAreaInsets();
 
   return (
     <Tabs
       screenOptions={{
-        tabBarShowLabel: false,
+        headerShown: false,
+        tabBarActiveTintColor: colors.cyan,
+        tabBarInactiveTintColor: colors.graphite,
+        tabBarLabelStyle: { fontFamily: fonts.sansMedium, fontSize: 13 },
         tabBarStyle: {
-          backgroundColor: "white",
-          borderTopColor: customDesign.lightBlue,
+          backgroundColor: colors.sheet,
+          borderTopColor: colors.lineStrong,
           borderTopWidth: 1,
-          height: 70 + insets.bottom,
+          height: sizes.tabBar + insets.bottom,
           paddingBottom: insets.bottom,
-          paddingTop: 5,
         },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          title: "Home",
-          headerShown: false,
-          tabBarIcon: ({ focused }) => (
-            <TabIcon iconName="home-outline" focused={focused} title="الرئيسية" />
-          ),
+          title: t("tabs.home"),
+          tabBarIcon: ({ color }) => <Ionicons name="home-outline" size={20} color={color} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
-          title: "Profile",
-          headerShown: false,
-          tabBarIcon: ({ focused }) => (
-            <TabIcon iconName="person-outline" focused={focused} title="الحساب" />
-          ),
+          title: t("tabs.profile"),
+          tabBarIcon: ({ color }) => <Ionicons name="person-outline" size={20} color={color} />,
         }}
       />
     </Tabs>
   );
 }
-
-export default TabsLayout;

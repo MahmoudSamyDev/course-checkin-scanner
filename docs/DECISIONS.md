@@ -108,3 +108,27 @@ What a build *is* genuinely needed for, and why S10 is the right home for it:
 ## S5+ — Implementation
 
 *(append below; keep the newest last)*
+
+### SD-023 · 2026-10-04 · The S1 "brand search returns nothing" check is scoped
+Run literally over `.`, the search in `BOILERPLATE_AUDIT` §4 can never come back empty: the docs, `.claude/skills` and `assets/fonts/brand/README.md` name the old brand on purpose (they describe what was removed).
+**Consequence:** the check runs over `app/ src/ assets/ *.json *.js *.ts README.md`, excluding `docs/`, `.claude/`, `node_modules/` and `assets/fonts/brand/README.md`. `package.json` and `package-lock.json` were renamed to `scanner-assistant`. S1 passes on that scope.
+
+### SD-024 · 2026-10-04 · Khuta-styled components and modal screens were **deleted**, not restyled
+The audit marked `UserCard`, `ProfileNavigationTab(s)`, `ProfileToggleTab`, `SettingItem`, `AllSessionsLogout`, `ModalHeader`, `BackButton`, `ModalBackButton`, `TabLabel`, `OtpInput`, the five `(modals)/(profile)` screens and `ChangingPasswordForm` as "keep, restyle". On reading them they were thin markup with hard-coded hex, `Alert.alert`, `TouchableOpacity`, a `white-card` class and passenger-API hooks — every one is rebuilt against the tokens in S4 (`ListRow`, `Avatar`, `ScreenHeader`, `ConfirmSheet`, `CodeInput`) or S8 (the profile screens, under `(modals)/profile/*`). Patching them first would have been throwaway work.
+**Also deleted:** `authService.ts`, `profileApis`, `hooks/Profile/*`, `profileSlice`, `authTP`/`profileTP`/`generalUsage` types, `utils/data/components.tsx`, and `mediaService.ts` (it posted to a passenger-backend `/uploads/image`; the avatar endpoint is `/assistant/me/avatar`, S8).
+**Preserved:** the one piece of real logic worth keeping — `OtpInput`'s RTL-aware backspace and paste handling — is in git at `8a5e026:src/UI/form/OtpInput.tsx`. **S3's `CodeInput` must start from it** (it has 6 cells and must become 8).
+**Kept:** `deviceInfo.ts` (reworked in S3 into the `device` payload), `env.ts`, the axios client, the base query.
+
+### SD-025 · 2026-10-04 · The folder is now a local git repository
+It was not one, and S1 deletes a lot. `git init`, baseline commit `8a5e026` ("boilerplate and docs as delivered") before anything was removed, work on `chore/clear-boilerplate`. No remote, no push (`AGENTS.md` §5.5). `core.autocrlf=false` so the Windows checkout does not warn about every skill file.
+
+### SD-026 · 2026-10-04 · Dependencies changed in S1
+- **Added** `expo-camera` ~17.0.10 — QR scanning, the whole point of the app (SC-01). **Added** `expo-secure-store` ~15.0.8 — the two tokens (SC-08, B-02). Both via `npx expo install`, so SDK-54-compatible.
+- **Removed** `@react-native-community/datetimepicker` — its only user was the deleted sign-up profile screen, and no date input survives (SRS has none). Its config plugin was removed from `app.json` too.
+- No pinned version was changed.
+- `app.json`: `supportsTablet` left `true` as delivered; the placeholder icon set (`icon`, `adaptive-foreground`, `splash-icon`, `favicon`) is a generated `cyan-deep` title-block square on white — **a placeholder, not the brand mark**.
+
+### SD-027 · 2026-10-04 · Auth plumbing decided in S1 (and one contract assumption)
+- The `auth` slice holds only `status: "unknown" | "signedIn" | "signedOut"`. Tokens are in `tokenStore` (SecureStore, keys `scanner.access` / `scanner.refresh`), the profile will be in the RTK Query cache. The root layout runs the cold-start restore (`useRestoreSession`) so a deep link is covered, and hides the splash only once the status is known. The `(root)` group redirects when `signedOut`; the apiClient's refresh-failure callback dispatches `signedOut`.
+- **Assumption (SRS §7.3 says "rotated pair" without a body shape):** `POST /assistant/auth/refresh` answers `{ data: { accessToken, refreshToken } }`, matching the platform's single-item envelope (§7.2). If the backend differs, `attemptTokenRefresh` in `src/services/apiClient.ts` is the one place to change. **Flag for the Website backend team.**
+- `X-Client: scanner` and `X-Client-Version` are on every request from the shared client (SRS §7.2). Request logging is `__DEV__`-only, method and path, nothing else (B-03).

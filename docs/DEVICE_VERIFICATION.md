@@ -126,6 +126,22 @@
 
 ---
 
+## Added by the build agent
+
+*(rows noticed while building; same rules as above — never deleted, never silently skipped)*
+
+### S1
+
+| # | Check | Requirement | How | Result |
+|---|---|---|---|---|
+| D-58 | Cold start with **no stored session** lands on the bare sign-in screen with no flash of another screen; the splash hides only after the session check | SCN-AUTH-05, SD-027 | Fresh install, `npx expo start` | |
+| D-59 | The six TTFs render with their **declared weights** — Alexandria 600 on titles, Plex Regular on body, `font-sans-bold` visibly bolder than `font-sans` — on Android **and** iOS if available (a weight that falls back looks identical to its neighbour) | SUI-05, SD-021 | Build a throwaway screen showing each `font-*` class, or read the S4 type specimen | |
+| D-60 | Placeholder icon, splash and adaptive icon are visible and not distorted (Expo Go shows its own icon — needs a build) 🏗 | §4.1 of the audit | `preview` build | |
+| D-61 | The tab bar's two placeholder tabs: labels in Plex Medium 13 px, active tint `cyan`, bar height 64 px + inset on a gesture-bar phone | DESIGN_SYSTEM §5 | — | |
+| D-62 | `no-network` screen (reachable by URL `/no-network`): wording reads naturally, retry button is the safety-yellow primary, no "continue offline" action | SCN-GEN-05, SD-009 | Open the route manually | |
+| D-63 | The placeholder icon art is **not** the final brand mark — product owner supplies the real icon and splash before S10 | SD-DEP | — | |
+| D-64 | `expo-secure-store` read/write works on the phone (a token set then read back survives an app kill) — first exercised in S3, listed here because S1 wired it | SC-08 | S3 sign-in, then kill the app | |
+
 ## Defects found
 
 *(the test session appends here; one row per defect, with the D-id it came from, so the build session can fix them in one pass)*
