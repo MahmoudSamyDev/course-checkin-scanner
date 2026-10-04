@@ -18,7 +18,7 @@ Agents update this file in every loop iteration (`AGENTS.md` §5.2). Phase defin
 | S5 | Mock data & contract | 🧪 | Includes the **dev clock panel** (SMK-03). **Review point M1** |
 | S6 | Home — the active meeting | 🧪 | |
 | S7 | Scan — the door | 🧪 | Independent review of the verdict order + idempotency |
-| S8 | Students, student sheet & profile | ⬜ | **Review point M2** — the door works end to end |
+| S8 | Students, student sheet & profile | 🧪 | **Review point M2** — the door works end to end |
 | S9 | Offline queue (Should) | ⬜ | Droppable; must never imply an admission |
 | S10 | QA, accessibility & hardening | ⬜ | Two physical devices, one low-end |
 | S11 | Real API switch | ⬜ | ⛔ Blocked on the backend (SD-DEP-01/02) and the Dashboard's activation codes (SD-DEP-03) |
@@ -109,3 +109,7 @@ Home (`features/home/HomeScreen.tsx`): active meeting from `GET /checkin/active`
 
 ### Phase S7 — Scan: 🧪 built, not device-verified
 Pure scan state machine (`scanMachine.ts`: 3 s sliding repeat window, one request per read, on-device shape check, retry reuses `clientScanId`, stale answers dropped), `useScanner` (4 s timeout path, haptics, recent scans, retry bound to the original meeting), `ScanScreen` (camera gated on focus + open window + permission + foreground + online; permission/closed/offline/choose-door states; viewfinder, controls, verdict card, hint, keep-awake), Home recent-scans list. 875 tests green. **Independent review** by a fresh agent found 4 real defects, all fixed (SD-034). Camera, haptics feel, real QR reads: D-23…D-34, D-77…D-80.
+
+### Phase S8 — Students, student sheet & profile: 🧪 built, not device-verified — **Review point M2**
+Students tab (paid roster of the working door, or the next meeting read-only; debounced search that ignores diacritics/hamza and matches reference tails; Not yet / Arrived / All chips with counts; skeletons, empty, no-results, error; 60 s polling; fixed 72 px rows with `getItemLayout`), student sheet (whole-session attendance, Call/WhatsApp, **manual check-in**, **undo for 5 min**, "undo unavailable" reason, already/failed toasts), Profile (identity card, locked name, sign out, **sign out of all devices behind a ConfirmSheet that does not pretend when offline**, personal info = email, change password, language switch with reload notice, help). Bug found by tests: Students stayed on skeletons forever when `GET /checkin/active` failed. 918 tests green. **Not built (D-84):** avatar upload, phone change, unsaved-changes guard, scan sound/haptic/torch/keep-awake settings, copy-reference; roster rows show department + reference but not "n of m meetings" (it is in the sheet).
+**M2 for the owner:** run a dry run of a whole door on fake data — dev panel demo state, scan the fixtures, check in S4 manually, undo S11, search, then sign out of all devices.

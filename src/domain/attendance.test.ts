@@ -1,4 +1,13 @@
-import { attendedCount, filterCounts, filterRoster, sortRoster, tallyOf } from "./attendance";
+import {
+  attendedCount,
+  filterCounts,
+  filterRoster,
+  matchesTerm,
+  normalizeText,
+  searchRoster,
+  sortRoster,
+  tallyOf,
+} from "./attendance";
 import type { RosterMeetingStatus, RosterStudent } from "./session";
 
 const student = (id: string, nameAr: string, arrived: boolean): RosterStudent => ({
@@ -87,8 +96,6 @@ describe("filterRoster / filterCounts (SCN-STU-05)", () => {
     expect(c.ARRIVED + c.NOT_YET).toBe(c.ALL);
   });
 });
-
-import { matchesTerm, normalizeText, searchRoster } from "./attendance";
 
 describe("search (SCN-STU-04, SAC-06)", () => {
   const s = (ar: string, en: string | null, ref: string, phone: string): RosterStudent => ({

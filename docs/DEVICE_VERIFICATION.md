@@ -173,6 +173,15 @@
 | D-79 | A code held in front of the camera never re-fires after the card closes | SCN-SCAN-04 | Hold a ticket still for 10 s | |
 | D-80 | Camera permission flows incl. "blocked → Settings" return without a crash | SAC-12 | Deny twice, then allow in OS settings | |
 
+### S8
+
+| # | Check | Requirement | How | Result |
+|---|---|---|---|---|
+| D-81 | Roster scrolls smoothly with a long name and the longest department; search and chips feel instant | SNFR-PERF-04 | Students tab, dev panel demo state | |
+| D-82 | Language switch from Profile -> Settings reloads into English LTR and keeps the session | SCN-GEN-03 | Settings | |
+| D-83 | Student sheet on a small phone with the keyboard: nothing covered; Call and WhatsApp open the right app | SCN-STU-06 | — | |
+| D-84 | **Not built (flagged):** avatar upload, phone change with password re-auth, unsaved-changes guard on profile forms, scan sound/haptics/torch/keep-awake settings, copy-reference action | SCN-PRO-03/04/07/09 | — | |
+
 ## Defects found
 
 *(the test session appends here; one row per defect, with the D-id it came from, so the build session can fix them in one pass)*

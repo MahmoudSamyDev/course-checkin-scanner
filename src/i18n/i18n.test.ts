@@ -45,7 +45,7 @@ describe("message catalogs", () => {
     const fine = /[؀-ۿ]/;
     for (const [key, v] of Object.entries(ar)) {
       // Allowed exceptions: strings that are purely a placeholder or a brand/number token.
-      if (/^\{\w+\}$/.test(v) || /^[+\d\s]+$/.test(v)) continue;
+      if (/^\{\w+\}$/.test(v) || /^[+\d\s]+$/.test(v) || key === "profile.language.en") continue;
       expect([key, fine.test(v)]).toEqual([key, true]);
     }
   });
