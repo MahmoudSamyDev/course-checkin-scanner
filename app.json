@@ -1,27 +1,26 @@
 {
   "expo": {
-    "name": "Khuta-Passenger-App",
-    "slug": "Khuta-Passenger-App",
+    "name": "بوابة الحضور",
+    "slug": "scanner-assistant",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "Khuta",
+    "scheme": "kmscanner",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.khuta.passengerapp"
+      "bundleIdentifier": "com.karimmostafa.scanner"
     },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
-        "foregroundImage": "./assets/images/khutaIcon.png",
-        "backgroundImage": "./assets/images/icon.png",
-        "monochromeImage": "./assets/images/icon.png"
+        "foregroundImage": "./assets/images/adaptive-foreground.png",
+        "monochromeImage": "./assets/images/adaptive-foreground.png"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "com.khuta.passengerapp"
+      "package": "com.karimmostafa.scanner"
     },
     "web": {
       "output": "static",
@@ -33,35 +32,31 @@
         "expo-splash-screen",
         {
           "image": "./assets/images/splash-icon.png",
-          "resizeMode": "cover",
-          "backgroundColor": "#ffffff",
-          "enableFullScreenImage_legacy": true,
-          "dark": {
-            "backgroundColor": "#000000"
-          }
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#FFFFFF"
         }
       ],
       [
         "expo-font",
         {
           "fonts": [
-            "./assets/fonts/Rubik-Bold.ttf",
-            "./assets/fonts/Rubik-ExtraBold.ttf",
-            "./assets/fonts/Rubik-Light.ttf",
-            "./assets/fonts/Rubik-Medium.ttf",
-            "./assets/fonts/Rubik-Regular.ttf",
-            "./assets/fonts/Rubik-SemiBold.ttf",
-            "./assets/fonts/Tajawal-Black.ttf",
-            "./assets/fonts/Tajawal-Bold.ttf",
-            "./assets/fonts/Tajawal-ExtraBold.ttf",
-            "./assets/fonts/Tajawal-ExtraLight.ttf",
-            "./assets/fonts/Tajawal-Light.ttf",
-            "./assets/fonts/Tajawal-Medium.ttf",
-            "./assets/fonts/Tajawal-Regular.ttf"
+            "./assets/fonts/brand/Alexandria-SemiBold.ttf",
+            "./assets/fonts/brand/Alexandria-Bold.ttf",
+            "./assets/fonts/brand/IBMPlexSansArabic-Regular.ttf",
+            "./assets/fonts/brand/IBMPlexSansArabic-Medium.ttf",
+            "./assets/fonts/brand/IBMPlexSansArabic-SemiBold.ttf",
+            "./assets/fonts/brand/IBMPlexSansArabic-Bold.ttf"
           ]
         }
       ],
-      "@react-native-community/datetimepicker"
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "يستخدم التطبيق الكاميرا لقراءة رمز QR على تذكرة الطالب فقط."
+        }
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,
