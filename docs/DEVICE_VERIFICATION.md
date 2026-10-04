@@ -182,6 +182,16 @@
 | D-83 | Student sheet on a small phone with the keyboard: nothing covered; Call and WhatsApp open the right app | SCN-STU-06 | — | |
 | D-84 | **Not built (flagged):** avatar upload, phone change with password re-auth, unsaved-changes guard on profile forms, scan sound/haptics/torch/keep-awake settings, copy-reference action | SCN-PRO-03/04/07/09 | — | |
 
+### S10 (headless half done; the rest needs builds and phones)
+
+| # | Check | Requirement | How | Result |
+|---|---|---|---|---|
+| D-85 | Run `npm run check:release` on the CI machine and again on the EAS `preview` APK (`unzip` + grep the bundle): no mock, fixtures, dev panel, request log | D-55, SMK-06 | script | |
+| D-86 | Maestro flows `.maestro/sac01-sign-in`, `sac01-activate`, `sac06-manual-checkin` pass on a **development build** on a phone, in Arabic and English | SAC-01/06/07 | `maestro test .maestro/` | |
+| D-87 | Two physical devices, one low-end: cold start, camera ready, 200-row roster, 30-min thermal run, APK size | SNFR-PERF-* | `preview` build | |
+| D-88 | TalkBack end to end (sign in, read window, find a student, check in); every verdict announced; 130 % font scale on every screen | SAC-13 | — | |
+| D-89 | The printed one-page Arabic guide (`docs/ASSISTANT_GUIDE_AR.md`) read by a real assistant: anything they did not understand is a copy defect | training | — | |
+
 ## Defects found
 
 *(the test session appends here; one row per defect, with the D-id it came from, so the build session can fix them in one pass)*

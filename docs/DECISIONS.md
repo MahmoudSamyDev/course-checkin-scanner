@@ -174,3 +174,8 @@ SRS §7.3 names `GET /assistant/me` and the error envelope but not every field. 
 - A retry stays bound to the meeting of the original attempt (`useScanner` remembers it per `clientScanId`).
 - `/checkin/sync` refuses a `scannedAt` older than 24 h (`fields.scannedAt = EXPIRED`) — the device clock is not trusted further back (SBR-03, SCN-QUE-06).
 - Backend note: a real database needs a unique constraint on (ticketId, meetingId) where `undoneAt` is null; the mock is single-threaded and cannot show that race.
+
+### SD-035 · 2026-10-04 · S10 hardening findings
+- **The release bundle contained the mock** after the dev panel was added: `app/dev-panel.tsx` guarded its `require` with an early `return`, which Metro does not remove before collecting dependencies. Fixed by wrapping the `require` in `if (__DEV__) { … }` (same for the gallery). `devLog` call sites are now `if (__DEV__) devLog(...)` so the `[api]` strings are not in release either.
+- `npm run check:release` (`scripts/release-check.js`) builds a production bundle with the mock flag forced on and fails on any forbidden string (mock credentials, seed data, dev panel, request log, `/admin/`). `src/security.test.ts` asserts the source-level rules (tokens only in SecureStore, no `Alert.alert`, no console outside `devLog`, no `/admin`, no signature code outside the mock, no email/amount in domain types, no registration route, EAS profiles cannot enable the mock).
+- Not done (needs a phone/build/account): EAS builds, TalkBack, 130 % font scale, performance, low-end device. `nativewind/babel` is still absent from `babel.config.js` (D-66).

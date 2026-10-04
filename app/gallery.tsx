@@ -8,8 +8,11 @@ type GalleryModule = typeof import("@/features/dev/ComponentGallery");
  * folded away together with the whole gallery module, and the route just redirects.
  */
 export default function Gallery() {
-  if (!__DEV__) return <Redirect href="/" />;
-
-  const { ComponentGallery } = require("@/features/dev/ComponentGallery") as GalleryModule;
-  return <ComponentGallery />;
+  // The require sits inside a constant-false block in release, which Metro removes before it
+  // collects dependencies — an early `return` does not (the mock leaked that way once).
+  if (__DEV__) {
+    const { ComponentGallery } = require("@/features/dev/ComponentGallery") as GalleryModule;
+    return <ComponentGallery />;
+  }
+  return <Redirect href="/" />;
 }

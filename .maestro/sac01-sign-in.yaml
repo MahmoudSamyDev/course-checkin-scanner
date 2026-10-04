@@ -1,0 +1,17 @@
+# SAC-01 (sign-in half) against a DEVELOPMENT build with EXPO_PUBLIC_API_MOCKING=true.
+# Never run against a release build: the mock is not in it.
+appId: com.karimmostafa.scanner
+---
+- launchApp:
+    clearState: true
+- assertVisible: "بوابة الحضور"
+- tapOn: "رقم الهاتف"
+- inputText: "01000000001"
+- tapOn: "كلمة المرور"
+- inputText: "scanner-demo"
+- tapOn: "تسجيل الدخول"
+- assertVisible: "الرئيسية"
+# Kill and reopen: lands on Home without retyping (SAC-01, D-08).
+- stopApp
+- launchApp
+- assertVisible: "الرئيسية"

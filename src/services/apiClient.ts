@@ -102,7 +102,7 @@ apiClient.interceptors.request.use(async (config) => {
   const token = await getAccessToken();
   if (token) config.headers.set("Authorization", `Bearer ${token}`);
 
-  devLog(`[api] ${String(config.method ?? "get").toUpperCase()} ${config.url ?? ""}`);
+  if (__DEV__) devLog(`[api] ${String(config.method ?? "get").toUpperCase()} ${config.url ?? ""}`);
   return config;
 });
 
@@ -116,7 +116,7 @@ apiClient.interceptors.response.use(
     const original = error?.config;
     const status: number | undefined = error?.response?.status;
 
-    devLog(`[api] ${status ?? error?.code ?? "error"} ${original?.url ?? ""}`);
+    if (__DEV__) devLog(`[api] ${status ?? error?.code ?? "error"} ${original?.url ?? ""}`);
 
     // Public endpoints (login, activate) answer 401/403 for their own reasons and must propagate
     // normally, so only requests that carried a bearer token are treated as session events.

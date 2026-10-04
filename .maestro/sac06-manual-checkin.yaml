@@ -1,0 +1,15 @@
+# SAC-06 / SAC-07 on the demo state. Before running: dev panel -> "10:12 · open, two doors", and
+# on Home choose the ETABS door. Camera-free: the whole flow works from the Students tab.
+appId: com.karimmostafa.scanner
+---
+- launchApp
+- tapOn: "الطلاب"
+- tapOn:
+    text: ".*يوسف طارق إبراهيم.*"
+- tapOn: "تسجيل الحضور يدويًا"
+- assertVisible: "تم تسجيل الحضور"
+- tapOn: "حضروا.*"
+- tapOn:
+    text: ".*يوسف طارق إبراهيم.*"
+- tapOn: "إلغاء تسجيل الحضور"
+- assertVisible: "تم إلغاء التسجيل"

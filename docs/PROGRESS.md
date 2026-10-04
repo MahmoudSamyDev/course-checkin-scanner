@@ -20,7 +20,7 @@ Agents update this file in every loop iteration (`AGENTS.md` §5.2). Phase defin
 | S7 | Scan — the door | 🧪 | Independent review of the verdict order + idempotency |
 | S8 | Students, student sheet & profile | 🧪 | **Review point M2** — the door works end to end |
 | S9 | Offline queue (Should) | ⬜ | Droppable; must never imply an admission |
-| S10 | QA, accessibility & hardening | ⬜ | Two physical devices, one low-end |
+| S10 | QA, accessibility & hardening | 🧪 | Two physical devices, one low-end |
 | S11 | Real API switch | ⬜ | ⛔ Blocked on the backend (SD-DEP-01/02) and the Dashboard's activation codes (SD-DEP-03) |
 | S12 | Final review & hand-off | ⬜ | |
 
@@ -113,3 +113,6 @@ Pure scan state machine (`scanMachine.ts`: 3 s sliding repeat window, one reques
 ### Phase S8 — Students, student sheet & profile: 🧪 built, not device-verified — **Review point M2**
 Students tab (paid roster of the working door, or the next meeting read-only; debounced search that ignores diacritics/hamza and matches reference tails; Not yet / Arrived / All chips with counts; skeletons, empty, no-results, error; 60 s polling; fixed 72 px rows with `getItemLayout`), student sheet (whole-session attendance, Call/WhatsApp, **manual check-in**, **undo for 5 min**, "undo unavailable" reason, already/failed toasts), Profile (identity card, locked name, sign out, **sign out of all devices behind a ConfirmSheet that does not pretend when offline**, personal info = email, change password, language switch with reload notice, help). Bug found by tests: Students stayed on skeletons forever when `GET /checkin/active` failed. 918 tests green. **Not built (D-84):** avatar upload, phone change, unsaved-changes guard, scan sound/haptic/torch/keep-awake settings, copy-reference; roster rows show department + reference but not "n of m meetings" (it is in the sheet).
 **M2 for the owner:** run a dry run of a whole door on fake data — dev panel demo state, scan the fixtures, check in S4 manually, undo S11, search, then sign out of all devices.
+
+### Phase S10 — QA & hardening: 🧪 headless half only
+Built: `src/security.test.ts` (17 source-level security/privacy rules), `npm run check:release` (production-bundle audit — it **caught the mock leaking into release**, fixed, SD-035), three Maestro flows, the one-page Arabic assistant guide. 935 tests green. **Not done and not possible here:** EAS builds (needs an Expo account), TalkBack, 130 % font scale, low-end device and thermal run, real-QR timings — D-85…D-89 plus the whole S7 list. S9 (offline queue) deliberately not built; S11 blocked on the backend.

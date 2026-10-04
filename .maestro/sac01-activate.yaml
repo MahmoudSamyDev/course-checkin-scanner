@@ -1,0 +1,16 @@
+# SAC-01 (activation half). Needs the mock clock before 11 Oct 2026 or a reset mock (the code expires).
+appId: com.karimmostafa.scanner
+---
+- launchApp:
+    clearState: true
+- tapOn: "أول مرة؟ تنشيط الحساب"
+- tapOn: "رقم الهاتف"
+- inputText: "01000000002"
+- tapOn: "رمز التنشيط"
+- inputText: "K7P2QX9M"
+- tapOn: "متابعة"
+- assertVisible: "اختر كلمة مرور"
+- tapOn: "كلمة المرور"
+- inputText: "door2026gate"
+- tapOn: "حفظ ودخول"
+- assertVisible: "الرئيسية"
