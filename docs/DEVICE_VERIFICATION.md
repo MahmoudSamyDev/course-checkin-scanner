@@ -142,6 +142,18 @@
 | D-63 | The placeholder icon art is **not** the final brand mark — product owner supplies the real icon and splash before S10 | SD-DEP | — | |
 | D-64 | `expo-secure-store` read/write works on the phone (a token set then read back survives an app kill) — first exercised in S3, listed here because S1 wired it | SC-08 | S3 sign-in, then kill the app | |
 
+### S2
+
+| # | Check | Requirement | How | Result |
+|---|---|---|---|---|
+| D-65 | **First launch on a phone whose system language is English**: the app reloads once, comes back RTL in Arabic, and does not reload again (no loop) | SD-030, SCN-GEN-01 | Fresh install on an English-system phone; then kill and reopen | |
+| D-66 | NativeWind classes actually apply on a device (`bg-paper`, `text-ink`, `font-title` visibly different from a default `Text`) — the boilerplate's `babel.config.js` uses `jsxImportSource: "nativewind"` **without** `nativewind/babel`; it was left as delivered. If styles do not apply, add the preset (a config fix, not an upgrade) | SUI-01 | Open the signed-out screen | |
+| D-67 | Offline banner appears within 2 s of switching to airplane mode on Home and disappears on recovery; it is read out by TalkBack; it does **not** appear on a cold start while connectivity is still being probed | SCN-GEN-05 | Airplane mode toggle | |
+| D-68 | Error screen: force a render error (a dev-only throw) → the branded screen shows in Arabic; "Try again" recovers; "Sign out" clears the session and lands on sign-in | SCN-GEN-10 | Temporarily throw in a screen | |
+| D-69 | With `EXPO_PUBLIC_API_MOCKING=true` the app reaches the mock in Expo Go (`GET /assistant/me` after a manual token) — first exercised for real in S3 sign-in | SMK-01 | S3 | |
+| D-70 | `Updates.reloadAsync()` works in **Expo Go** (it is used by the language switch and the first-launch reload); if it throws there, the switch needs a dev build | SD-012 | Settings → language (S8) or D-65 | |
+| D-71 | `eas.json` is valid: `npx eas build:configure` is not needed, but `npx eas build --profile development --platform android` reaches the build queue (needs an Expo account — S10) 🏗 | B-12 | S10 | |
+
 ## Defects found
 
 *(the test session appends here; one row per defect, with the D-id it came from, so the build session can fix them in one pass)*

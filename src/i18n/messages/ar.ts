@@ -14,6 +14,13 @@ export const ar = {
   "noNetwork.body": "يحتاج التطبيق إلى الإنترنت للتحقق من التذاكر. تأكد من الاتصال وحاول مرة أخرى.",
   "noNetwork.retry": "حاول مرة أخرى",
 
+  "offline.banner": "لا يوجد اتصال — لا يمكن تسجيل الحضور الآن",
+
+  "error.title": "حدث خطأ غير متوقع",
+  "error.body": "حدث خلل في التطبيق. جرّب مرة أخرى، وإذا تكرر فسجّل الخروج وادخل من جديد.",
+  "error.retry": "حاول مرة أخرى",
+  "error.signOut": "تسجيل الخروج",
+
   // Placeholders for the bare S1 screens — replaced by the real screens in S3 and S6.
   "signIn.title": "تسجيل الدخول",
   "home.title": "الرئيسية",

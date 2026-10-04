@@ -1,0 +1,8 @@
+# Placeholder smoke flow (S2). The full SAC-01…14 suite, in both locales, is built in S10.
+# Run against a development build:  maestro test .maestro/smoke.yaml
+# (Expo Go has a different appId — `host.exp.exponent` — and shows its own launcher first.)
+appId: com.karimmostafa.scanner
+---
+- launchApp:
+    clearState: true
+- assertVisible: "بوابة الحضور"

@@ -2,6 +2,8 @@ import { create } from "axios";
 import Constants from "expo-constants";
 import queryString from "query-string";
 import { env } from "@/config/env";
+import { devLog } from "./devLog";
+import { syncServerTime } from "./serverClock";
 import { clearTokens, getAccessToken, getRefreshToken, setTokens } from "./tokenStore";
 
 /**
@@ -28,6 +30,15 @@ const refreshClient = create({
   timeout: env.API_TIMEOUT,
   headers: CLIENT_HEADERS,
 });
+
+// Mock transport (development only). Both conditions are compile-time constants, so a release
+// build drops this branch and the whole mock module with it (SMK-06, verified in S10).
+if (__DEV__ && process.env.EXPO_PUBLIC_API_MOCKING === "true") {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { installMockAdapter } = require("./mock") as typeof import("./mock");
+  installMockAdapter(apiClient);
+  installMockAdapter(refreshClient);
+}
 
 type UnauthorizedCallback = () => void;
 let onUnauthorized: UnauthorizedCallback | undefined;
@@ -63,20 +74,20 @@ apiClient.interceptors.request.use(async (config) => {
   const token = await getAccessToken();
   if (token) config.headers.set("Authorization", `Bearer ${token}`);
 
-  if (__DEV__) {
-    console.log(`[api] ${String(config.method ?? "get").toUpperCase()} ${config.url ?? ""}`);
-  }
+  devLog(`[api] ${String(config.method ?? "get").toUpperCase()} ${config.url ?? ""}`);
   return config;
 });
 
 apiClient.interceptors.response.use(
-  (response) => response.data,
+  (response) => {
+    // Every response carries `serverTime`; it keeps the countdowns honest (SCN-GEN-08).
+    syncServerTime((response.data as { serverTime?: unknown } | null)?.serverTime);
+    return response.data;
+  },
   async (error) => {
     const original = error?.config;
 
-    if (__DEV__) {
-      console.log(`[api] ${error?.response?.status ?? error?.code ?? "error"} ${original?.url ?? ""}`);
-    }
+    devLog(`[api] ${error?.response?.status ?? error?.code ?? "error"} ${original?.url ?? ""}`);
 
     // Public endpoints (login) answer 401 for bad credentials and must propagate normally,
     // so only requests that carried a bearer token are refreshed and retried.

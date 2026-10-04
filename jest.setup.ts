@@ -1,0 +1,35 @@
+/* eslint-env jest */
+/**
+ * Global test setup. Native modules the app touches at import time are replaced with
+ * in-memory fakes so the suite runs headless (build-ahead mode, AGENTS.md §5.3).
+ */
+
+// expo-secure-store: an in-memory Map, so tokenStore is testable end to end.
+const mockSecureStore = new Map<string, string>();
+jest.mock("expo-secure-store", () => ({
+  WHEN_UNLOCKED_THIS_DEVICE_ONLY: "WHEN_UNLOCKED_THIS_DEVICE_ONLY",
+  getItemAsync: jest.fn(async (key: string) => mockSecureStore.get(key) ?? null),
+  setItemAsync: jest.fn(async (key: string, value: string) => {
+    mockSecureStore.set(key, value);
+  }),
+  deleteItemAsync: jest.fn(async (key: string) => {
+    mockSecureStore.delete(key);
+  }),
+  __backing: mockSecureStore,
+}));
+
+jest.mock("@react-native-async-storage/async-storage", () =>
+  require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
+);
+
+jest.mock("@react-native-community/netinfo", () =>
+  require("@react-native-community/netinfo/jest/netinfo-mock.js"),
+);
+
+jest.mock("expo-updates", () => ({ reloadAsync: jest.fn(async () => undefined) }));
+
+beforeEach(() => {
+  mockSecureStore.clear();
+  // The dev-only request log ("[api] GET /path") is noise in test output.
+  jest.spyOn(console, "log").mockImplementation(() => undefined);
+});

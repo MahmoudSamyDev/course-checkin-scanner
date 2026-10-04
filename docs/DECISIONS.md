@@ -132,3 +132,29 @@ It was not one, and S1 deletes a lot. `git init`, baseline commit `8a5e026` ("bo
 - The `auth` slice holds only `status: "unknown" | "signedIn" | "signedOut"`. Tokens are in `tokenStore` (SecureStore, keys `scanner.access` / `scanner.refresh`), the profile will be in the RTK Query cache. The root layout runs the cold-start restore (`useRestoreSession`) so a deep link is covered, and hides the splash only once the status is known. The `(root)` group redirects when `signedOut`; the apiClient's refresh-failure callback dispatches `signedOut`.
 - **Assumption (SRS §7.3 says "rotated pair" without a body shape):** `POST /assistant/auth/refresh` answers `{ data: { accessToken, refreshToken } }`, matching the platform's single-item envelope (§7.2). If the backend differs, `attemptTokenRefresh` in `src/services/apiClient.ts` is the one place to change. **Flag for the Website backend team.**
 - `X-Client: scanner` and `X-Client-Version` are on every request from the shared client (SRS §7.2). Request logging is `__DEV__`-only, method and path, nothing else (B-03).
+
+### SD-028 · 2026-10-04 · Dependencies added in S2
+All via `npx expo install` (SDK-54-compatible); no pinned version changed.
+- `jest`, `jest-expo`, `@types/jest` (dev) — the test runner (SNFR-MNT-05). `@testing-library/react-native` **14.0.1** (dev) — component tests; v14 is React-19-only and **async by default** (`await render(...)`, `await fireEvent.press(...)`); it brings its own `test-renderer`, and `jest-expo` already supplies `react-test-renderer`.
+- `react-hook-form`, `zod`, `@hookform/resolvers` — forms and schemas for S3 onward (engineering §8). `zod` resolved to v4; `@hookform/resolvers` 5.x supports it.
+- `@react-native-community/netinfo` — the offline banner and, later, the queue (SCN-GEN-05).
+- `expo-updates` — `reloadAsync()` for the language switch and the first-launch direction reload (SD-012, SD-030). No update channel is configured.
+- **Not added:** `expo-localization` (the audit listed it, but nothing needs it — Arabic is the default for every first launch, and a language is only ever chosen in Settings; installed once, then removed with its plugin). `eslint-plugin-react-native-a11y` (accessibility is asserted through RNTL role/name queries and the TalkBack rows in `DEVICE_VERIFICATION.md`; an extra lint plugin against ESLint 9 flat config was not worth the risk). `expo-audio` and `expo-keep-awake` wait for S7.
+- Jest needs the ESM-only packages the app imports (`query-string` and helpers, `immer`/Redux) in `transformIgnorePatterns` — recorded in `jest.config.js`.
+
+### SD-029 · 2026-10-04 · The project lint rules (SNFR-MNT-06) and their exemptions
+`eslint.config.js` errors on: a raw hex colour in any string/template (tokens only); `Date.now()` and `new Date()` with no arguments (the device clock decides nothing); `console.*` (logging goes through `devLog`, dev builds only, method + path); and — in UI files (`app/`, `src/components/`, `src/features/**/components/`) — physical direction (`ml-/mr-/pl-/pr-/left-/right-/text-left/text-right/border-l/border-r/rounded-l…` classes and `left/right/marginLeft/…` style keys).
+Exempt: the two token files (hex), `serverClock.ts` + `services/mock/**` (the clock), `devLog.ts` (the console), tests and `jest.setup.ts`. Verified by a probe file that triggered every rule, then deleted. A hex colour in `app.json` (`#FFFFFF`, splash/adaptive background) is outside ESLint's reach and is the only one.
+
+### SD-030 · 2026-10-04 · First launch reloads once so the native direction takes effect
+`I18nManager.forceRTL(true)` only applies after a restart, so on a fresh install of an Arabic app on an English-system phone the first launch would be LTR. `initLocale()` therefore reloads once when `I18nManager.isRTL` disagrees with the chosen language and records the attempt (`scanner.directionReload`), so a platform that cannot honour the direction can never reload-loop. Locale is stored in `AsyncStorage` (`scanner.locale`) — non-sensitive (SRS §6.4). The splash covers the reload. **Unverified on a device — D-65/D-04.**
+
+### SD-031 · 2026-10-04 · The mock is dev-only by construction, not by configuration
+`apiClient.ts` installs the mock behind `__DEV__ && process.env.EXPO_PUBLIC_API_MOCKING === "true"`. Both are compile-time constants, so a release bundle drops the branch and the whole `services/mock` module (SMK-06). **Checked in S2:** `expo export` (production) with `EXPO_PUBLIC_API_MOCKING=true` forced contains no `K7P2QX9M`, `scanner-demo` or `mock-access`; a `--dev` export contains them (positive control). Consequence: an EAS `preview` or `production` build can **never** run on the mock, whatever its env says — a dry run on fake data (review point M2) uses Expo Go or the `development` profile.
+
+### SD-032 · 2026-10-04 · Contract details S2 had to decide (flag for the Website backend)
+SRS §7.3 names `GET /assistant/me` and the error envelope but not every field. Decided, and implemented in the mock, `src/domain/*` and `src/services/apiError.ts`:
+- `GET /assistant/me` → `{ data: Me, serverTime }` where `Me = Assistant & { centre: { phone, whatsapp } }` and `Assistant = { id, fullName: {ar,en}, phone, email|null, avatarUrl|null, appAccess, isActive }`. No password hash, no activation code, no monetary field.
+- Error body → `{ error: { code, message, fields?, retryAfterSeconds?, attemptsRemaining? }, serverTime }` — the two optional numbers are **additions**: the sign-in 429 message needs the wait (SCN-AUTH-07) and the activation screen needs the attempts left (SBR-13), and neither can be inferred client-side.
+- `POST /assistant/auth/refresh` → `{ data: { accessToken, refreshToken } }` (SD-027). A refresh of a deactivated account answers 403 `ASSISTANT_INACTIVE`.
+- `serverTime` is a **top-level field** on every response, success or error (SRS §7.2) — the client reads it from the body, not a header.

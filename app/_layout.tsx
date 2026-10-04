@@ -1,36 +1,52 @@
 import "./global.css";
 import { Stack } from "expo-router";
+import type { ErrorBoundaryProps } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { Provider } from "react-redux";
+import ErrorScreen from "@/components/ErrorScreen";
 import StartupError from "@/components/StartupError";
 import { envError } from "@/config/env";
-import { useRestoreSession } from "@/features/auth/useRestoreSession";
-import { applyDirection } from "@/i18n";
+import { useBootstrap } from "@/hooks/useBootstrap";
 import { setOnUnauthorized } from "@/services/apiClient";
+import { clearTokens } from "@/services/tokenStore";
 import { store } from "@/store/store";
-import { useAppSelector } from "@/store/hooks";
-import { selectAuthStatus, signedOut } from "@/store/slices/auth";
+import { signedOut } from "@/store/slices/auth";
 
 // Fonts are declared in the expo-font config plugin (native side) — nothing to wait for in JS.
-// The splash stays up until the session check has resolved, so a restored session never
-// flashes the sign-in screen.
+// The splash stays up until the locale and the session check have resolved.
 SplashScreen.preventAutoHideAsync();
-applyDirection();
 
 // The refresh token was rejected: tokens are already cleared, send the app to sign-in.
 setOnUnauthorized(() => store.dispatch(signedOut()));
 
+/** SCN-GEN-10: an unrecoverable render error shows a branded screen, never a red box. */
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    SplashScreen.hideAsync();
+  }, []);
+
+  return (
+    <ErrorScreen
+      onRetry={() => void retry()}
+      onSignOut={async () => {
+        await clearTokens().catch(() => undefined);
+        store.dispatch(signedOut());
+        void retry();
+      }}
+    />
+  );
+}
+
 function Shell() {
-  useRestoreSession();
-  const status = useAppSelector(selectAuthStatus);
+  const ready = useBootstrap();
 
   useEffect(() => {
-    if (status !== "unknown") SplashScreen.hideAsync();
-  }, [status]);
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
 
-  if (status === "unknown") return null;
+  if (!ready) return null;
   return (
     <>
       <StatusBar style="dark" />

@@ -10,7 +10,10 @@ export default function StartupError({ detail }: { detail: string }) {
         <Text className="font-title text-title text-ink">{t("startup.error.title")}</Text>
         <Text className="font-sans text-body text-graphite">{t("startup.error.body")}</Text>
         {__DEV__ ? (
-          <Text className="font-sans text-caption text-graphite" style={{ writingDirection: "ltr" }}>
+          <Text
+            className="font-sans text-caption text-graphite"
+            style={{ writingDirection: "ltr" }}
+          >
             {detail}
           </Text>
         ) : null}

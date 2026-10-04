@@ -36,10 +36,25 @@ module.exports = {
           muted: "#9AA7B4",
         },
         // Status families — always paired with the square marker and a word
-        success: { DEFAULT: "#1F6B45", bg: "#E6F4EC", "bg-dark": "#153D2A", "text-dark": "#7FD4A4" },
-        warning: { DEFAULT: "#8A4B00", bg: "#FFF1DC", "bg-dark": "#4A2A00", "text-dark": "#F2BE72" },
+        success: {
+          DEFAULT: "#1F6B45",
+          bg: "#E6F4EC",
+          "bg-dark": "#153D2A",
+          "text-dark": "#7FD4A4",
+        },
+        warning: {
+          DEFAULT: "#8A4B00",
+          bg: "#FFF1DC",
+          "bg-dark": "#4A2A00",
+          "text-dark": "#F2BE72",
+        },
         danger: { DEFAULT: "#A8231B", bg: "#FCEBEA", "bg-dark": "#4A1210", "text-dark": "#F09A94" },
-        neutral: { DEFAULT: "#4A5763", bg: "#EBEFF2", "bg-dark": "#1E2A36", "text-dark": "#AEB8C2" },
+        neutral: {
+          DEFAULT: "#4A5763",
+          bg: "#EBEFF2",
+          "bg-dark": "#1E2A36",
+          "text-dark": "#AEB8C2",
+        },
         info: { DEFAULT: "#1C4DB8", bg: "#E8EEFB", "bg-dark": "#132A52", "text-dark": "#9CBAF0" },
       },
       // One file = one family on both platforms (assets/fonts/brand/README.md)
