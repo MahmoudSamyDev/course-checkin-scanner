@@ -117,8 +117,8 @@ export function DevPanel() {
       <ScrollView contentContainerClassName="gap-8 px-4 pb-16 pt-2">
         {!mocking ? (
           <Text className="rounded-sm bg-warning-bg p-3 font-sans-medium text-body text-warning">
-            EXPO_PUBLIC_API_MOCKING is not is not "true"quot;trueis not "true"quot;: the app is talking to a real server, and these
-            controls do nothing.
+            EXPO_PUBLIC_API_MOCKING is not set to true: the app is talking to a real server, and
+            these controls do nothing.
           </Text>
         ) : null}
 
