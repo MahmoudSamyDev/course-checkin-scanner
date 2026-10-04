@@ -1,6 +1,9 @@
 import { normalizePhone } from "@/domain/phone";
+import type { Verdict } from "@/domain/verdict";
 import { seedAssistants } from "./seed/assistants";
 import type { SeedAssistant } from "./seed/assistants";
+import { buildFixtures, buildWorld } from "./seed/world";
+import type { Fixtures, World } from "./seed/world";
 
 /**
  * The mock server's mutable state. Everything starts from the seed and `resetMockDb()` puts it
@@ -12,6 +15,19 @@ export interface MockAssistant extends SeedAssistant {
 }
 
 let assistants: MockAssistant[] = [];
+let world: World = buildWorld();
+let fixtures: Fixtures = buildFixtures(world);
+
+/** SDR-03 — the SiteSettings the API reads. */
+export const settings = {
+  scanOpensBeforeMinutes: 60,
+  scanClosesAfterMinutes: 30,
+  undoWindowMinutes: 5,
+};
+
+/** `clientScanId` → the verdict first returned for it, per assistant and meeting (SBR-07). */
+export const idempotency = new Map<string, Verdict>();
+let checkInSeq = 0;
 
 /** Failed sign-ins per phone, as timestamps (ms, mock clock). 10 per hour (SRS §7.6). */
 export const loginFailures = new Map<string, number[]>();
@@ -23,8 +39,25 @@ export const activationTickets = new Map<
   { assistantId: string; device: unknown; expiresAt: number }
 >();
 
+export function getWorld(): World {
+  return world;
+}
+
+export function getFixtures(): Fixtures {
+  return fixtures;
+}
+
+export function nextCheckInId(): string {
+  checkInSeq += 1;
+  return `ci-${checkInSeq}`;
+}
+
 export function resetMockDb(): void {
   assistants = seedAssistants.map((a) => ({ ...a, consumedActivationCode: null }));
+  world = buildWorld();
+  fixtures = buildFixtures(world);
+  idempotency.clear();
+  checkInSeq = 0;
   loginFailures.clear();
   activationAttempts.clear();
   activationTickets.clear();

@@ -1,4 +1,6 @@
-import { t, tPlural } from "./index";
+import { toCairo } from "@/domain/cairo";
+import { MERIDIEM, MONTHS, WEEKDAYS } from "./calendar";
+import { getLocale, t, tPlural } from "./index";
 import type { Locale } from "./index";
 
 /**
@@ -36,4 +38,43 @@ export function formatCountdown(ms: number, locale?: Locale): string {
   if (hours >= 1) return `${short("h", hours)} ${short("m", minutes)}`;
   if (minutes >= 1) return `${short("m", minutes)} ${short("s", seconds)}`;
   return short("s", seconds);
+}
+
+// ── Cairo wall-clock display (all times in the app are Cairo time) ──────────────────────────────
+
+const two = (n: number) => String(n).padStart(2, "0");
+
+/** `10:12` — 24-hour, for precise facts ("Arrived 10:01", the title block's range). */
+export function formatClock(ms: number): string {
+  const c = toCairo(ms);
+  return `${two(c.hour)}:${two(c.minute)}`;
+}
+
+/** `10:12 ص` / `6:00 م` (Arabic) · `10:12 AM` (English) — for sentences a person reads aloud. */
+export function formatClock12(ms: number, locale: Locale = getLocale()): string {
+  const c = toCairo(ms);
+  const hour12 = c.hour % 12 === 0 ? 12 : c.hour % 12;
+  const meridiem = MERIDIEM[locale][c.hour < 12 ? "am" : "pm"];
+  return `${hour12}:${two(c.minute)} ${meridiem}`;
+}
+
+/** `السبت 24 أكتوبر` · `Sat 24 Oct` */
+export function formatDay(ms: number, locale: Locale = getLocale()): string {
+  const c = toCairo(ms);
+  return `${WEEKDAYS[locale][c.weekday]} ${c.day} ${MONTHS[locale][c.month - 1]}`;
+}
+
+/** `10:00–14:00` */
+export function formatTimeRange(startMs: number, endMs: number): string {
+  return `${formatClock(startMs)}–${formatClock(endMs)}`;
+}
+
+/** "Meeting 2 of 4". */
+export function formatMeetingLabel(number: number, count: number, locale?: Locale): string {
+  return t("meeting.label", { n: number, m: count }, locale);
+}
+
+/** "Attended 2 of 4 meetings" — counted noun, six Arabic forms. */
+export function formatAttendance(attended: number, total: number, locale?: Locale): string {
+  return tPlural("attendance.meetings", total, locale, { attended });
 }

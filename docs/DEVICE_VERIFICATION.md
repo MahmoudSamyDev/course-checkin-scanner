@@ -154,6 +154,16 @@
 | D-70 | `Updates.reloadAsync()` works in **Expo Go** (it is used by the language switch and the first-launch reload); if it throws there, the switch needs a dev build | SD-012 | Settings → language (S8) or D-65 | |
 | D-71 | `eas.json` is valid: `npx eas build:configure` is not needed, but `npx eas build --profile development --platform android` reaches the build queue (needs an Expo account — S10) 🏗 | B-12 | S10 | |
 
+### S3–S5
+
+| # | Check | Requirement | How | Result |
+|---|---|---|---|---|
+| D-72 | Sign in / activate / set password on a phone: keyboards, return-key chaining, no covered field, RTL, Arabic-Indic digits accepted | SCN-AUTH-13 | `01000000001`/`scanner-demo`; `01000000002` + `K7P2QX9M` | |
+| D-73 | Dev gallery (Profile/Home → Component gallery): look at every component in AR and EN, 360/390/412 px, 130 % font | D-13…D-17 | open `/gallery` | |
+| D-74 | **Dev panel** (`/dev-panel`): all five clock presets give the right Home-relevant state; two doors; offline/500 switches; each fixture shows the right card | SMK-03 | open `/dev-panel` | |
+| D-75 | Hermes: `Intl` is not used for time; Cairo times show correctly when the phone is set to another time zone | cairo.ts | change phone zone | |
+| D-76 | The centre phone in `src/config/centre.ts` is a placeholder — replace before S10 | SCN-AUTH-09 | — | |
+
 ## Defects found
 
 *(the test session appends here; one row per defect, with the D-id it came from, so the build session can fix them in one pass)*

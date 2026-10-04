@@ -80,6 +80,24 @@ function dropRefreshWhere(match: (r: RefreshRecord) => boolean): void {
   for (const [token, record] of refresh) if (match(record)) refresh.delete(token);
 }
 
+/** The devices an assistant has signed in from (by their issued tokens). */
+export function devicesOf(assistantId: string): string[] {
+  const ids = new Set<string>();
+  for (const r of access.values()) if (r.assistantId === assistantId) ids.add(r.deviceId);
+  for (const r of refresh.values()) if (r.assistantId === assistantId) ids.add(r.deviceId);
+  return [...ids];
+}
+
+/** Changing the password or phone signs out every *other* device (SBR-14). */
+export function revokeOtherDevices(assistantId: string, keepDeviceId: string): void {
+  for (const deviceId of devicesOf(assistantId)) {
+    if (deviceId !== keepDeviceId) {
+      revokeDevice(assistantId, deviceId);
+      revokeRefreshTokensForDevice(assistantId, deviceId);
+    }
+  }
+}
+
 /** `POST /assistant/auth/logout`: this device's refresh tokens stop working. */
 export function revokeRefreshTokensForDevice(assistantId: string, deviceId: string): void {
   dropRefreshWhere((r) => r.assistantId === assistantId && r.deviceId === deviceId);

@@ -1,5 +1,7 @@
 import { authRoutes } from "./handlers/auth";
+import { checkinRoutes } from "./handlers/checkin";
 import { meRoutes } from "./handlers/me";
+import { profileRoutes } from "./handlers/profile";
 import type { Route } from "./types";
 
 /**
@@ -7,7 +9,7 @@ import type { Route } from "./types";
  * `checkin/*` and the rest of `assistant/me*` in S5. A request nobody handles is a 404, like a
  * path the real API does not have.
  */
-export const routes: Route[] = [...authRoutes, ...meRoutes];
+export const routes: Route[] = [...authRoutes, ...meRoutes, ...profileRoutes, ...checkinRoutes];
 
 function toRegex(pattern: string): RegExp {
   const source = pattern.replace(/:[A-Za-z]+/g, "([^/]+)");

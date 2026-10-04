@@ -11,6 +11,12 @@ export default function DevLinks() {
       <Button
         variant="ghost"
         size="md"
+        label="Dev panel — mock clock & fixtures"
+        onPress={() => router.push("/dev-panel")}
+      />
+      <Button
+        variant="ghost"
+        size="md"
         label="Component gallery (dev)"
         onPress={() => router.push("/gallery")}
       />

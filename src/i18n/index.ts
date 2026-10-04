@@ -46,11 +46,21 @@ export function t(
 }
 
 /** Counted nouns: one key per CLDR category, `{n}` filled in. Arabic has six forms. */
-export type PluralBase = "duration.minutes" | "duration.hours" | "duration.days" | "auth.attempts";
+export type PluralBase =
+  | "duration.minutes"
+  | "duration.hours"
+  | "duration.days"
+  | "auth.attempts"
+  | "attendance.meetings";
 
-export function tPlural(base: PluralBase, n: number, locale: Locale = activeLocale): string {
+export function tPlural(
+  base: PluralBase,
+  n: number,
+  locale: Locale = activeLocale,
+  extra?: Record<string, string | number>,
+): string {
   const key = `${base}.${pluralCategory(locale, n)}` as MessageKey;
-  return t(key, { n }, locale);
+  return t(key, { n, ...extra }, locale);
 }
 
 export function applyDirection(locale: Locale): void {

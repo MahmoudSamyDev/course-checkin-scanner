@@ -158,3 +158,12 @@ SRS §7.3 names `GET /assistant/me` and the error envelope but not every field. 
 - Error body → `{ error: { code, message, fields?, retryAfterSeconds?, attemptsRemaining? }, serverTime }` — the two optional numbers are **additions**: the sign-in 429 message needs the wait (SCN-AUTH-07) and the activation screen needs the attempts left (SBR-13), and neither can be inferred client-side.
 - `POST /assistant/auth/refresh` → `{ data: { accessToken, refreshToken } }` (SD-027). A refresh of a deactivated account answers 403 `ASSISTANT_INACTIVE`.
 - `serverTime` is a **top-level field** on every response, success or error (SRS §7.2) — the client reads it from the body, not a header.
+
+### SD-033 · 2026-10-04 · S3–S5 decisions (read before questioning the contract)
+- **WRONG_SESSION vs NO_MEETING_TODAY (SRS §7.4 rows 9/10 vs DUMMY_DATA §5 disagree).** Both fixtures are "another session's ticket", and neither session meets *today*. Implemented: another session's ticket is `WRONG_SESSION` if that session has a meeting within **7 days** (naming it), else `NO_MEETING_TODAY`. Rows 6/7: `PENDING_PAYMENT` → `NOT_PAID`; `CANCELLED`/`REFUNDED` booking or cancelled ticket → `CANCELLED`. **Flag for the backend and the client.**
+- **Contract details added (flag for the Website backend):** verdicts are HTTP 200 (refusals included); `fields` values are machine tokens (`INVALID`, `EXPIRED`, `LENGTH`, `NOT_YOURS`, `WINDOW_PASSED`, `ALREADY_UNDONE`, `TAKEN`); error bodies may carry `retryAfterSeconds` / `attemptsRemaining`; `PHONE_TAKEN` (409); roster/active/verdict/undo/sync shapes are the strict Zod schemas in `src/services/contract/schemas.ts` (the contract, as code). Only a *recorded* check-in is replayed on a repeated `clientScanId`. `/checkin/sync` judges each scan at its `scannedAt`, clamped to server now.
+- **Cairo time is computed** (`src/domain/cairo.ts`, Egypt DST rule), not `Intl`. The mock signs tickets with its own pure-JS HMAC (`mock/crypto.ts`, verified against Node).
+- **Arabic copy deviation:** wrong-door sentence uses "لدورة {course}" (the doc's "لـ{course}" joins badly with "التصميم").
+- **Components:** `BottomSheet` uses core `Animated` + `Modal` (not Reanimated); Verdict card = solid status colour + white text (best guess for daylight — **needs D-13**); unreachable card's word is "لم يُسجَّل" / "Not recorded" (my wording).
+- **Deps added:** `expo-crypto` (device id / scan ids), `expo-asset` (peer of expo-font, was not hoisted).
+- **Order change:** the four base components were built before the S3 screens.

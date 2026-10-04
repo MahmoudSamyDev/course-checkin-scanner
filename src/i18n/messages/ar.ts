@@ -141,6 +141,30 @@ export const ar = {
   "scan.torchOn": "تشغيل الكشاف",
   "scan.torchOff": "إيقاف الكشاف",
 
+  // ── Meetings & attendance wording ──────────────────────────────────────────
+  "meeting.label": "اللقاء {n} من {m}",
+  "attendance.meetings.zero": "لا لقاءات",
+  "attendance.meetings.one": "حضر {attended} من لقاء واحد",
+  "attendance.meetings.two": "حضر {attended} من لقاءين",
+  "attendance.meetings.few": "حضر {attended} من {n} لقاءات",
+  "attendance.meetings.many": "حضر {attended} من {n} لقاءً",
+  "attendance.meetings.other": "حضر {attended} من {n} لقاء",
+
+  // ── Reason sentences (DUMMY_DATA §6.2): what the assistant should do, never a code ──
+  "reason.MALFORMED": "هذا ليس رمز تذكرة",
+  "reason.INVALID_SIGNATURE": "هذا الرمز غير صحيح — لم يصدر منّا",
+  "reason.NOT_FOUND": "لا توجد تذكرة بهذا الرمز",
+  "reason.NOT_PAID": "هذا الحجز غير مدفوع",
+  "reason.CANCELLED": "هذه التذكرة ملغاة",
+  "reason.EXPIRED": "انتهت صلاحية هذه التذكرة",
+  "reason.WRONG_SESSION": "باب خطأ — هذه التذكرة لدورة {course}، {day} {time}",
+  "reason.NO_MEETING_TODAY": "لا يوجد لقاء اليوم لهذه التذكرة",
+  "reason.ALREADY_CHECKED_IN": "سُجِّل الحضور {time} بواسطة {assistant}",
+  "reason.WINDOW_CLOSED": "المسح غير مفتوح لهذا اللقاء",
+  "reason.ASSISTANT_INACTIVE": "تم إلغاء صلاحيتك — تواصل مع المركز",
+  "reason.DEVICE_REVOKED": "تم تسجيل خروج هذا الجهاز",
+  "reason.UNREACHABLE": "لم نتمكن من الوصول للسيرفر — لم يُسجَّل حضور الطالب بعد",
+
   // Placeholders for the bare screens — replaced by the real screens in S6 and S8.
   "home.title": "الرئيسية",
   "profile.title": "الحساب",

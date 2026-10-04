@@ -4,8 +4,8 @@ import { resetMockControls } from "./controls";
 import { resetMockDb } from "./db";
 import { resetMockSessions } from "./sessions";
 
-export { mockControls, resetMockControls, mockNow } from "./controls";
-export { setAssistantActive, resetMockDb } from "./db";
+export { mockControls, resetMockControls, mockNow, setMockClockToCairo } from "./controls";
+export { getFixtures, setAssistantActive, resetMockDb } from "./db";
 export {
   expireAllAccessTokens,
   resetMockSessions,

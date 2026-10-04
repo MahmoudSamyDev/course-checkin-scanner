@@ -1,6 +1,6 @@
 # Progress Tracker — Scanner app
 
-**Current phase:** S0–S4 complete (documentation + design system on paper). **Next: S1 — Clear the boilerplate.**
+**Current phase:** S1–S5 built 🧪 (803 Jest tests green, typecheck + lint clean). **Review point M1 reached — owner: run `npx expo start`, open Expo Go, sign in with the mock accounts, open Profile → Dev panel / Component gallery. Detailed phase reports for S2–S5 were not written (usage limit): see commits and DECISIONS SD-023…SD-033.**
 **Mode: build-ahead** (`AGENTS.md` §5.3) — code and headless tests now, no device. Phases end **🧪**, never ✅; everything needing a phone goes to `docs/DEVICE_VERIFICATION.md`.
 **Last updated:** 2026-10-04
 
@@ -12,10 +12,10 @@ Agents update this file in every loop iteration (`AGENTS.md` §5.2). Phase defin
 |---|---|---|---|
 | S0 | Setup & agent memory | ✅ | Skills copied to `.claude/skills/`; `AGENTS.md`, `CLAUDE.md`, `docs/agent/*`; `../SYSTEM.md` updated; **brand fonts + `.env.example` in place** |
 | S1 | Clear the boilerplate | 🧪 | Built 2026-10-04 — typecheck + lint green, Android bundle exports, scoped brand search empty (SD-023). Deviations: SD-024 (delete, not restyle). Device rows D-58…D-64 |
-| S2 | Foundation & toolchain | ⬜ | Needs a **physical Android phone** with Expo Go (a simulator has no usable camera). `eas.json` is written here; the build itself waits for S10 |
-| S3 | Auth & activation | ⬜ | |
-| S4 | Design system in code | ⬜ | Specified in `DESIGN_SYSTEM.md`; this phase implements it. `VerdictCard` last and signed off outdoors |
-| S5 | Mock data & contract | ⬜ | Includes the **dev clock panel** (SMK-03). **Review point M1** |
+| S2 | Foundation & toolchain | 🧪 | Needs a **physical Android phone** with Expo Go (a simulator has no usable camera). `eas.json` is written here; the build itself waits for S10 |
+| S3 | Auth & activation | 🧪 | |
+| S4 | Design system in code | 🧪 | Specified in `DESIGN_SYSTEM.md`; this phase implements it. `VerdictCard` last and signed off outdoors |
+| S5 | Mock data & contract | 🧪 | Includes the **dev clock panel** (SMK-03). **Review point M1** |
 | S6 | Home — the active meeting | ⬜ | |
 | S7 | Scan — the door | ⬜ | Independent review of the verdict order + idempotency |
 | S8 | Students, student sheet & profile | ⬜ | **Review point M2** — the door works end to end |
