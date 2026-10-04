@@ -20,7 +20,24 @@ describe("message catalogs", () => {
 
   it("both languages use the same {placeholders}", () => {
     for (const key of Object.keys(ar) as (keyof typeof ar)[]) {
+      // Plural forms may legitimately drop `{n}` ("دقيقة", "1 minute"); `.other` must keep it.
+      if (/\.(zero|one|two|few|many)$/.test(key)) continue;
       expect([key, placeholders(en[key])]).toEqual([key, placeholders(ar[key])]);
+    }
+  });
+
+  it("every plural family has all six categories in both languages", () => {
+    const bases = new Set(
+      Object.keys(ar)
+        .filter((k) => k.endsWith(".other"))
+        .map((k) => k.slice(0, -".other".length)),
+    );
+    expect(bases.size).toBeGreaterThan(0);
+    for (const base of bases) {
+      for (const cat of ["zero", "one", "two", "few", "many", "other"]) {
+        expect(Object.keys(ar)).toContain(`${base}.${cat}`);
+        expect(Object.keys(en)).toContain(`${base}.${cat}`);
+      }
     }
   });
 
@@ -28,7 +45,7 @@ describe("message catalogs", () => {
     const fine = /[؀-ۿ]/;
     for (const [key, v] of Object.entries(ar)) {
       // Allowed exceptions: strings that are purely a placeholder or a brand/number token.
-      if (/^\{\w+\}$/.test(v)) continue;
+      if (/^\{\w+\}$/.test(v) || /^[+\d\s]+$/.test(v)) continue;
       expect([key, fine.test(v)]).toEqual([key, true]);
     }
   });

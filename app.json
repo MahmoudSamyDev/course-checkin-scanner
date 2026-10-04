@@ -56,7 +56,8 @@
           "cameraPermission": "يستخدم التطبيق الكاميرا لقراءة رمز QR على تذكرة الطالب فقط."
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,

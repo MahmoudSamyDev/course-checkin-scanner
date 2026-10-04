@@ -2,14 +2,15 @@ import { create } from "axios";
 import Constants from "expo-constants";
 import queryString from "query-string";
 import { env } from "@/config/env";
+import type { SessionEndReason } from "@/domain/auth";
 import { devLog } from "./devLog";
 import { syncServerTime } from "./serverClock";
 import { clearTokens, getAccessToken, getRefreshToken, setTokens } from "./tokenStore";
 
 /**
  * The one axios instance. Bearer auth (not cookies — SRS §7.2), `X-Client` identity on every
- * request, single-flight token refresh. Logging is `__DEV__` only and never includes a body,
- * a header, a query string or a token (SNFR-PRIV-02).
+ * request, single-flight token refresh, and the rules for ending a session. Logging is
+ * `__DEV__` only and never includes a body, a header, a query string or a token (SNFR-PRIV-02).
  */
 
 const CLIENT_HEADERS = {
@@ -40,33 +41,60 @@ if (__DEV__ && process.env.EXPO_PUBLIC_API_MOCKING === "true") {
   installMockAdapter(refreshClient);
 }
 
-type UnauthorizedCallback = () => void;
-let onUnauthorized: UnauthorizedCallback | undefined;
+type SessionEndedCallback = (reason: SessionEndReason) => void;
+let onSessionEnded: SessionEndedCallback | undefined;
 
-/** Register once at startup: reset client state when the session can no longer be refreshed. */
-export function setOnUnauthorized(callback: UnauthorizedCallback): void {
-  onUnauthorized = callback;
+/**
+ * Register once at startup. Called after the tokens are already cleared, whenever the server
+ * ends the session: the refresh token was rejected (`sessionExpired`), the assistant was
+ * deactivated (`inactive`) or this device was revoked (`revoked`) — SCN-AUTH-05/06, SAC-10.
+ */
+export function setOnSessionEnded(callback: SessionEndedCallback): void {
+  onSessionEnded = callback;
 }
 
-// Concurrent 401s share one refresh attempt (the refresh token rotates on every use — SBR-15).
-let refreshPromise: Promise<string | null> | null = null;
+async function endSession(reason: SessionEndReason): Promise<void> {
+  await clearTokens();
+  onSessionEnded?.(reason);
+}
 
-async function attemptTokenRefresh(): Promise<string | null> {
+function errorCodeOf(error: unknown): string | undefined {
+  return (error as { response?: { data?: { error?: { code?: string } } } })?.response?.data?.error
+    ?.code;
+}
+
+/** Codes that mean "this session is over", from any authenticated request or the refresh. */
+function endReasonFor(code: string | undefined): SessionEndReason | null {
+  if (code === "ASSISTANT_INACTIVE") return "inactive";
+  if (code === "DEVICE_REVOKED") return "revoked";
+  return null;
+}
+
+type RefreshOutcome = { token: string } | { ended: SessionEndReason };
+
+// Concurrent 401s share one refresh attempt (the refresh token rotates on every use — SBR-15).
+let refreshPromise: Promise<RefreshOutcome> | null = null;
+
+async function attemptTokenRefresh(): Promise<RefreshOutcome> {
   try {
     const refreshToken = await getRefreshToken();
-    if (!refreshToken) return null;
+    if (!refreshToken) return { ended: "sessionExpired" };
 
     const res = await refreshClient.post<{
       data?: { accessToken?: string; refreshToken?: string };
     }>("/assistant/auth/refresh", { refreshToken });
 
     const pair = res.data?.data;
-    if (!pair?.accessToken || !pair.refreshToken) return null;
+    if (!pair?.accessToken || !pair.refreshToken) return { ended: "sessionExpired" };
 
     await setTokens({ accessToken: pair.accessToken, refreshToken: pair.refreshToken });
-    return pair.accessToken;
-  } catch {
-    return null;
+    return { token: pair.accessToken };
+  } catch (error) {
+    const status = (error as { response?: { status?: number } })?.response?.status;
+    // No response at all (offline, timeout) or a server fault: the session is not provably
+    // over, so do not end it — a door app has to keep working through a bad moment.
+    if (status === undefined || status >= 500) throw error;
+    return { ended: endReasonFor(errorCodeOf(error)) ?? "sessionExpired" };
   }
 }
 
@@ -86,27 +114,41 @@ apiClient.interceptors.response.use(
   },
   async (error) => {
     const original = error?.config;
+    const status: number | undefined = error?.response?.status;
 
-    devLog(`[api] ${error?.response?.status ?? error?.code ?? "error"} ${original?.url ?? ""}`);
+    devLog(`[api] ${status ?? error?.code ?? "error"} ${original?.url ?? ""}`);
 
-    // Public endpoints (login) answer 401 for bad credentials and must propagate normally,
-    // so only requests that carried a bearer token are refreshed and retried.
+    // Public endpoints (login, activate) answer 401/403 for their own reasons and must propagate
+    // normally, so only requests that carried a bearer token are treated as session events.
     const hadToken = !!original?.headers?.get?.("Authorization");
-    if (error?.response?.status === 401 && hadToken && !original._retry) {
+    if (!hadToken) return Promise.reject(error);
+
+    const ended = status === 403 ? endReasonFor(errorCodeOf(error)) : null;
+    if (ended) {
+      await endSession(ended);
+      return Promise.reject(error);
+    }
+
+    if (status === 401 && !original._retry) {
       original._retry = true;
 
       refreshPromise ??= attemptTokenRefresh().finally(() => {
         refreshPromise = null;
       });
-      const newToken = await refreshPromise;
 
-      if (newToken) {
-        original.headers.set("Authorization", `Bearer ${newToken}`);
-        return apiClient(original);
+      let outcome: RefreshOutcome;
+      try {
+        outcome = await refreshPromise;
+      } catch {
+        // Refresh could not be attempted (offline): surface the original 401 and keep the session.
+        return Promise.reject(error);
       }
 
-      await clearTokens();
-      onUnauthorized?.();
+      if ("token" in outcome) {
+        original.headers.set("Authorization", `Bearer ${outcome.token}`);
+        return apiClient(original);
+      }
+      await endSession(outcome.ended);
     }
 
     return Promise.reject(error);

@@ -8,7 +8,7 @@ import type { AxiosAdapter, InternalAxiosRequestConfig } from "axios";
 function load() {
   let loaded!: {
     apiClient: typeof import("./apiClient").apiClient;
-    setOnUnauthorized: typeof import("./apiClient").setOnUnauthorized;
+    setOnSessionEnded: typeof import("./apiClient").setOnSessionEnded;
     tokens: typeof import("./tokenStore");
     mock: typeof import("./mock");
     clock: typeof import("./serverClock");
@@ -20,7 +20,7 @@ function load() {
     const client = require("./apiClient");
     loaded = {
       apiClient: client.apiClient,
-      setOnUnauthorized: client.setOnUnauthorized,
+      setOnSessionEnded: client.setOnSessionEnded,
       tokens: require("./tokenStore"),
       mock: require("./mock"),
       clock: require("./serverClock"),
@@ -84,9 +84,9 @@ describe("apiClient + mock transport", () => {
   });
 
   it("rejects an unauthenticated call with a 401 and does NOT try to refresh", async () => {
-    const { apiClient, setOnUnauthorized } = load();
+    const { apiClient, setOnSessionEnded } = load();
     const onUnauthorized = jest.fn();
-    setOnUnauthorized(onUnauthorized);
+    setOnSessionEnded(onUnauthorized);
 
     await expect(apiClient.get("/assistant/me")).rejects.toMatchObject({
       response: { status: 401, data: { error: { code: "UNAUTHENTICATED" } } },
@@ -131,9 +131,9 @@ describe("apiClient + mock transport", () => {
     });
 
     it("when the refresh token is rejected: clears the tokens and signals sign-out", async () => {
-      const { apiClient, tokens, setOnUnauthorized } = load();
+      const { apiClient, tokens, setOnSessionEnded } = load();
       const onUnauthorized = jest.fn();
-      setOnUnauthorized(onUnauthorized);
+      setOnSessionEnded(onUnauthorized);
       await tokens.setTokens({ accessToken: "bogus", refreshToken: "also-bogus" });
 
       await expect(apiClient.get("/assistant/me")).rejects.toMatchObject({

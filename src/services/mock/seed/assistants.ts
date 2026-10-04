@@ -7,9 +7,11 @@ export interface SeedAssistant extends Assistant {
   /** Mock credentials — never anything real. */
   password: string | null;
   activationCode: string | null;
+  /** ISO — A2's code expires 2026-10-11 (DUMMY_DATA §2). */
+  activationExpiresAt: string | null;
 }
 
-export const seedAssistants: SeedAssistant[] = [
+export const seedAssistants: readonly SeedAssistant[] = [
   {
     id: "asst-1",
     fullName: { ar: "سارة محمود عبد الرحمن", en: "Sara Mahmoud" },
@@ -20,6 +22,7 @@ export const seedAssistants: SeedAssistant[] = [
     isActive: true,
     password: "scanner-demo",
     activationCode: null,
+    activationExpiresAt: null,
   },
   {
     id: "asst-2",
@@ -31,6 +34,7 @@ export const seedAssistants: SeedAssistant[] = [
     isActive: true,
     password: null,
     activationCode: "K7P2QX9M",
+    activationExpiresAt: "2026-10-11T20:59:59.000Z", // end of 11 Oct, Cairo
   },
   {
     id: "asst-3",
@@ -42,6 +46,7 @@ export const seedAssistants: SeedAssistant[] = [
     isActive: false,
     password: "scanner-demo",
     activationCode: null,
+    activationExpiresAt: null,
   },
   {
     id: "asst-4",
@@ -53,5 +58,6 @@ export const seedAssistants: SeedAssistant[] = [
     isActive: true,
     password: null,
     activationCode: null,
+    activationExpiresAt: null,
   },
 ];

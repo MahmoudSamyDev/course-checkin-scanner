@@ -1,8 +1,17 @@
 import type { AxiosInstance } from "axios";
 import { mockAdapter } from "./adapter";
+import { resetMockControls } from "./controls";
+import { resetMockDb } from "./db";
+import { resetMockSessions } from "./sessions";
 
 export { mockControls, resetMockControls, mockNow } from "./controls";
-export { resetMockSessions, expireAllAccessTokens } from "./sessions";
+export { setAssistantActive, resetMockDb } from "./db";
+export {
+  expireAllAccessTokens,
+  resetMockSessions,
+  revokeDevice,
+  revokeRefreshTokensFor,
+} from "./sessions";
 
 /**
  * Route an axios instance through the mock. Called from `apiClient.ts` only, behind
@@ -10,4 +19,11 @@ export { resetMockSessions, expireAllAccessTokens } from "./sessions";
  */
 export function installMockAdapter(client: AxiosInstance): void {
   client.defaults.adapter = mockAdapter;
+}
+
+/** Back to the seed: controls, database, sessions. The dev panel's "reset" and every test's setup. */
+export function resetMock(): void {
+  resetMockControls();
+  resetMockDb();
+  resetMockSessions();
 }

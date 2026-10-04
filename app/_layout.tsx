@@ -5,11 +5,12 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { Provider } from "react-redux";
-import ErrorScreen from "@/components/ErrorScreen";
-import StartupError from "@/components/StartupError";
+import ErrorScreen from "@/components/ui/ErrorScreen";
+import StartupError from "@/components/ui/StartupError";
 import { envError } from "@/config/env";
 import { useBootstrap } from "@/hooks/useBootstrap";
-import { setOnUnauthorized } from "@/services/apiClient";
+import { handleSessionEnded } from "@/features/auth/sessionEnded";
+import { setOnSessionEnded } from "@/services/apiClient";
 import { clearTokens } from "@/services/tokenStore";
 import { store } from "@/store/store";
 import { signedOut } from "@/store/slices/auth";
@@ -18,8 +19,9 @@ import { signedOut } from "@/store/slices/auth";
 // The splash stays up until the locale and the session check have resolved.
 SplashScreen.preventAutoHideAsync();
 
-// The refresh token was rejected: tokens are already cleared, send the app to sign-in.
-setOnUnauthorized(() => store.dispatch(signedOut()));
+// The server ended the session (expired refresh, deactivated, device revoked). Tokens are
+// already cleared by the API client; this drops the caches and sends the app to sign-in.
+setOnSessionEnded((reason) => handleSessionEnded(store.dispatch, reason));
 
 /** SCN-GEN-10: an unrecoverable render error shows a branded screen, never a red box. */
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {

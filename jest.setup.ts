@@ -1,4 +1,7 @@
 /* eslint-env jest */
+import { resetMock, mockControls } from "@/services/mock";
+import { clearTokens } from "@/services/tokenStore";
+
 /**
  * Global test setup. Native modules the app touches at import time are replaced with
  * in-memory fakes so the suite runs headless (build-ahead mode, AGENTS.md §5.3).
@@ -28,8 +31,24 @@ jest.mock("@react-native-community/netinfo", () =>
 
 jest.mock("expo-updates", () => ({ reloadAsync: jest.fn(async () => undefined) }));
 
-beforeEach(() => {
+jest.mock("expo-crypto", () => ({
+  randomUUID: () => require("crypto").randomUUID(),
+}));
+
+jest.mock("expo-device", () => ({
+  modelName: "Test Phone",
+  modelId: "test-1",
+  brand: "Test",
+  manufacturer: "Test",
+  osVersion: "14",
+}));
+
+beforeEach(async () => {
   mockSecureStore.clear();
+  // Fresh mock server, no latency, and no cached access token from the previous test.
+  resetMock();
+  mockControls.latencyMs = 0;
+  await clearTokens();
   // The dev-only request log ("[api] GET /path") is noise in test output.
   jest.spyOn(console, "log").mockImplementation(() => undefined);
 });
