@@ -29,6 +29,10 @@ jest.mock("@react-native-community/netinfo", () =>
   require("@react-native-community/netinfo/jest/netinfo-mock.js"),
 );
 
+jest.mock("react-native-safe-area-context", () =>
+  require("react-native-safe-area-context/jest/mock").default,
+);
+
 jest.mock("expo-updates", () => ({ reloadAsync: jest.fn(async () => undefined) }));
 
 jest.mock("expo-crypto", () => ({

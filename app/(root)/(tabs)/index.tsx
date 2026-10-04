@@ -1,6 +1,7 @@
 import { Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import OfflineBanner from "@/components/ui/OfflineBanner";
+import DevLinks from "@/features/dev/DevLinks";
 import { t } from "@/i18n";
 
 // Placeholder — Home (the active meeting) is built in S6.
@@ -11,6 +12,7 @@ export default function Home() {
         <Text className="font-title text-title text-ink">{t("home.title")}</Text>
       </View>
       <OfflineBanner />
+      <DevLinks />
     </SafeAreaView>
   );
 }

@@ -6,6 +6,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { Provider } from "react-redux";
 import ErrorScreen from "@/components/ui/ErrorScreen";
+import { ToastProvider } from "@/components/ui/Toast";
 import StartupError from "@/components/ui/StartupError";
 import { envError } from "@/config/env";
 import { useBootstrap } from "@/hooks/useBootstrap";
@@ -50,10 +51,10 @@ function Shell() {
 
   if (!ready) return null;
   return (
-    <>
+    <ToastProvider>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false }} />
-    </>
+    </ToastProvider>
   );
 }
 

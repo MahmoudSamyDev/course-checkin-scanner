@@ -3,6 +3,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Button from "@/components/ui/Button";
 import OfflineBanner from "@/components/ui/OfflineBanner";
 import { useGetMeQuery } from "@/features/auth/api";
+import DevLinks from "@/features/dev/DevLinks";
 import { signOut } from "@/features/auth/signOut";
 import { getLocale, t } from "@/i18n";
 import { useAppDispatch } from "@/store/hooks";
@@ -37,6 +38,7 @@ export default function Profile() {
           onPress={() => void dispatch(signOut())}
         />
       </View>
+      <DevLinks />
     </SafeAreaView>
   );
 }

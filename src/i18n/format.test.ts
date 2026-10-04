@@ -1,4 +1,4 @@
-import { formatWait } from "./format";
+import { formatCountdown, formatWait } from "./format";
 import { tPlural } from "./index";
 
 describe("formatWait", () => {
@@ -37,5 +37,40 @@ describe("tPlural — attempts left", () => {
     [5, "5 محاولات متبقية"],
   ])("%i → %s", (n, expected) => {
     expect(tPlural("auth.attempts", n, "ar")).toBe(expected);
+  });
+});
+
+describe("formatCountdown", () => {
+  const S = 1000;
+  const M = 60 * S;
+  const H = 60 * M;
+  const D = 24 * H;
+
+  it.each([
+    [0, "0 ث"],
+    [10 * S, "10 ث"],
+    [59 * S, "59 ث"],
+    [60 * S, "1 د 0 ث"],
+    [42 * M + 10 * S, "42 د 10 ث"],
+    [H, "1 س 0 د"],
+    [H + 42 * M, "1 س 42 د"],
+    [23 * H + 59 * M, "23 س 59 د"],
+    [D, "يوم"],
+    [6 * D + 18 * H, "6 أيام و18 ساعة"],
+    [2 * D, "يومين"],
+    [2 * D + H, "يومين وساعة"],
+    [11 * D, "11 يومًا"],
+  ])("%i ms → %s (ar)", (ms, expected) => {
+    expect(formatCountdown(ms, "ar")).toBe(expected);
+  });
+
+  it("English", () => {
+    expect(formatCountdown(H + 42 * M, "en")).toBe("1 h 42 m");
+    expect(formatCountdown(6 * D + 18 * H, "en")).toBe("6 days and 18 hours");
+    expect(formatCountdown(D, "en")).toBe("1 day");
+  });
+
+  it("never goes negative", () => {
+    expect(formatCountdown(-5000, "ar")).toBe("0 ث");
   });
 });
