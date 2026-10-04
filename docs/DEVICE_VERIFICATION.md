@@ -192,6 +192,16 @@
 | D-88 | TalkBack end to end (sign in, read window, find a student, check in); every verdict announced; 130 % font scale on every screen | SAC-13 | — | |
 | D-89 | The printed one-page Arabic guide (`docs/ASSISTANT_GUIDE_AR.md`) read by a real assistant: anything they did not understand is a copy defect | training | — | |
 
+### S9
+
+| # | Check | Requirement | How | Result |
+|---|---|---|---|---|
+| D-90 | Airplane mode with the camera live: a ticket gives a neutral "في الانتظار" card, haptic, nothing that reads as admitted; the counter does NOT move | SCN-QUE-02, SAC-09 | Scan with airplane mode on | |
+| D-91 | Turn airplane mode off: the queue sends by itself within seconds; Home strip count drops; the sync report lists every refusal with name and reason | SCN-QUE-03/04 | — | |
+| D-92 | Kill the app with scans queued, reopen offline: the strip still shows them (queue survives restarts) | SCN-QUE-01 | — | |
+| D-93 | Inspect app storage on a debug build: the queue holds only clientScanId/payload/meetingId/scannedAt | SNFR-PRIV-03 | `adb run-as` | |
+| D-94 | Sign out with scans waiting shows the warning; the offline banner appears within 2 s on the Scan screen too (it is not shown on the dark scan surface itself) | SCN-QUE-05, SCN-GEN-05 | — | |
+
 ## Defects found
 
 *(the test session appends here; one row per defect, with the D-id it came from, so the build session can fix them in one pass)*

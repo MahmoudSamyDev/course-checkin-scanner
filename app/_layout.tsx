@@ -13,6 +13,8 @@ import { useBootstrap } from "@/hooks/useBootstrap";
 import { handleSessionEnded } from "@/features/auth/sessionEnded";
 import { setOnSessionEnded } from "@/services/apiClient";
 import { clearTokens } from "@/services/tokenStore";
+import { loadQueue, saveQueue } from "@/services/queueStore";
+import { queueLoaded } from "@/store/slices/queue";
 import { store } from "@/store/store";
 import { signedOut } from "@/store/slices/auth";
 
@@ -23,6 +25,17 @@ SplashScreen.preventAutoHideAsync();
 // The server ended the session (expired refresh, deactivated, device revoked). Tokens are
 // already cleared by the API client; this drops the caches and sends the app to sign-in.
 setOnSessionEnded((reason) => handleSessionEnded(store.dispatch, reason));
+
+// The queue (4 fields per scan, no student data) survives restarts and is saved on every change.
+void loadQueue().then((entries) => store.dispatch(queueLoaded(entries)));
+let savedQueue = store.getState().queue.entries;
+store.subscribe(() => {
+  const next = store.getState().queue.entries;
+  if (next !== savedQueue) {
+    savedQueue = next;
+    void saveQueue(next);
+  }
+});
 
 /** SCN-GEN-10: an unrecoverable render error shows a branded screen, never a red box. */
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {

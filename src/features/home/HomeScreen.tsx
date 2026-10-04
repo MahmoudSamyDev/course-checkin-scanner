@@ -28,6 +28,7 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { doorChosen, doorCleared, selectMeetingId } from "@/store/slices/session";
 import Badge from "@/components/ui/Badge";
 import { selectRecent } from "@/store/slices/recent";
+import QueueStrip from "../queue/QueueStrip";
 import { ACTIVE_POLL_MS, useGetActiveQuery } from "../checkin/api";
 
 const loc = (b: { ar: string; en: string }) => (getLocale() === "en" ? b.en : b.ar);
@@ -52,6 +53,7 @@ interface Props {
   onStartScan: () => void;
   /** Long-press the title (dev builds): the mock control panel (SMK-03). */
   onTitleLongPress?: () => void;
+  onOpenReport?: () => void;
 }
 
 /**
@@ -59,7 +61,7 @@ interface Props {
  * meetings are open; the countdown ticks from server-corrected time; the button only enables
  * while the window is open, but the API is what actually refuses a scan outside it.
  */
-export default function HomeScreen({ onStartScan, onTitleLongPress }: Props) {
+export default function HomeScreen({ onStartScan, onTitleLongPress, onOpenReport }: Props) {
   const dispatch = useAppDispatch();
   const toast = useToast();
   const chosenId = useAppSelector(selectMeetingId);
@@ -213,6 +215,9 @@ export default function HomeScreen({ onStartScan, onTitleLongPress }: Props) {
     <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
       {header}
       <OfflineBanner />
+      <View className="px-4">
+        <QueueStrip onOpenReport={onOpenReport ?? (() => undefined)} />
+      </View>
       <ScrollView
         refreshControl={
           <RefreshControl refreshing={isFetching && !isLoading} onRefresh={() => void refetch()} />

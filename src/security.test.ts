@@ -37,8 +37,13 @@ describe("secrets and storage", () => {
     }
   });
 
-  it("only the locale and nothing else identifying is written to AsyncStorage", () => {
-    expect(offenders(prod, /async-storage/, [/^src\/i18n\/index\.ts$/])).toEqual([]);
+  it("AsyncStorage is used only for the locale and the offline queue (4 fields, no student data)", () => {
+    expect(
+      offenders(prod, /async-storage/, [
+        /^src\/i18n\/index\.ts$/,
+        /^src\/services\/queueStore\.ts$/,
+      ]),
+    ).toEqual([]);
   });
 
   it("no app code imports the mock except the one install point", () => {

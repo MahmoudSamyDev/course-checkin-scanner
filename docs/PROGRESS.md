@@ -19,7 +19,7 @@ Agents update this file in every loop iteration (`AGENTS.md` §5.2). Phase defin
 | S6 | Home — the active meeting | 🧪 | |
 | S7 | Scan — the door | 🧪 | Independent review of the verdict order + idempotency |
 | S8 | Students, student sheet & profile | 🧪 | **Review point M2** — the door works end to end |
-| S9 | Offline queue (Should) | ⬜ | Droppable; must never imply an admission |
+| S9 | Offline queue (Should) | 🧪 | Droppable; must never imply an admission |
 | S10 | QA, accessibility & hardening | 🧪 | Two physical devices, one low-end |
 | S11 | Real API switch | ⬜ | ⛔ Blocked on the backend (SD-DEP-01/02) and the Dashboard's activation codes (SD-DEP-03) |
 | S12 | Final review & hand-off | ⬜ | |
@@ -116,3 +116,6 @@ Students tab (paid roster of the working door, or the next meeting read-only; de
 
 ### Phase S10 — QA & hardening: 🧪 headless half only
 Built: `src/security.test.ts` (17 source-level security/privacy rules), `npm run check:release` (production-bundle audit — it **caught the mock leaking into release**, fixed, SD-035), three Maestro flows, the one-page Arabic assistant guide. 935 tests green. **Not done and not possible here:** EAS builds (needs an Expo account), TalkBack, 130 % font scale, low-end device and thermal run, real-QR timings — D-85…D-89 plus the whole S7 list. S9 (offline queue) deliberately not built; S11 blocked on the backend.
+
+### Phase S9 — Offline queue: 🧪 built, not device-verified
+`domain/queue.ts` (cap, expiry, batches, backoff, acknowledge-only removal), `queueStore` (4 fields on disk, re-picked on load), slice + persistence wiring, offline path in the scan machine (Queued card, repeat suppression, queue-full card), `flushQueue` (batches, progress saved per batch, no double-send), `useQueueSync` (auto on reconnect with backoff), Home strip + Send now, sync report screen, sign-out guard. 973 tests green; release check clean. See SD-036 (product-risk note). Device rows D-90…D-94.

@@ -11,8 +11,9 @@ import ListRow from "@/components/ui/ListRow";
 import OfflineBanner from "@/components/ui/OfflineBanner";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import { useToast } from "@/components/ui/Toast";
-import { getLocale, t } from "@/i18n";
-import { useAppDispatch } from "@/store/hooks";
+import { getLocale, t, tPlural } from "@/i18n";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { selectQueue } from "@/store/slices/queue";
 import { useGetMeQuery } from "../auth/api";
 import { signOut } from "../auth/signOut";
 
@@ -25,6 +26,8 @@ export default function ProfileScreen({ onOpen }: Props) {
   const dispatch = useAppDispatch();
   const toast = useToast();
   const { data: me } = useGetMeQuery();
+  const waiting = useAppSelector(selectQueue).length;
+  const [confirmQueue, setConfirmQueue] = useState(false);
   const [confirmAll, setConfirmAll] = useState(false);
   const [busy, setBusy] = useState(false);
   const locale = getLocale();
@@ -78,7 +81,7 @@ export default function ProfileScreen({ onOpen }: Props) {
             variant="ghost"
             size="md"
             label={t("profile.signOut")}
-            onPress={() => void dispatch(signOut())}
+            onPress={() => (waiting > 0 ? setConfirmQueue(true) : void dispatch(signOut()))}
           />
           <Button
             variant="ghost"
@@ -93,6 +96,15 @@ export default function ProfileScreen({ onOpen }: Props) {
         </Text>
       </ScrollView>
 
+      <ConfirmSheet
+        visible={confirmQueue}
+        destructive
+        title={t("queue.signOut.title")}
+        message={t("queue.signOut.body", { waiting: tPlural("queue.waiting", waiting) })}
+        confirmLabel={t("queue.signOut.confirm")}
+        onConfirm={() => void dispatch(signOut())}
+        onCancel={() => setConfirmQueue(false)}
+      />
       <ConfirmSheet
         visible={confirmAll}
         destructive

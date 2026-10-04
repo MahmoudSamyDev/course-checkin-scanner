@@ -54,12 +54,11 @@ describe("camera gating — mounted only when everything holds (engineering §6)
     expect(screen.getByText(ar["window.rule"])).toBeTruthy();
   });
 
-  it("offline → blocked with the roster/paper fallback (V1, SD-009)", async () => {
+  it("offline → the camera stays live and scans are queued, not blocked (S9; the queue tests cover the card)", async () => {
     (useNetInfo as jest.Mock).mockReturnValue({ isConnected: false, isInternetReachable: false });
     await renderScan();
-    expect(await screen.findByText(ar["scan.offline.title"])).toBeTruthy();
-    expect(screen.getByText(ar["scan.offline.body"])).toBeTruthy();
-    expect(screen.queryByTestId("camera")).toBeNull();
+    expect(await ready()).toBeTruthy();
+    expect(screen.queryByText(ar["scan.offline.title"])).toBeNull();
   });
 
   it("two doors and none chosen → asks on Home, no camera", async () => {

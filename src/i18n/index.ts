@@ -51,7 +51,8 @@ export type PluralBase =
   | "duration.hours"
   | "duration.days"
   | "auth.attempts"
-  | "attendance.meetings";
+  | "attendance.meetings"
+  | "queue.waiting";
 
 export function tPlural(
   base: PluralBase,

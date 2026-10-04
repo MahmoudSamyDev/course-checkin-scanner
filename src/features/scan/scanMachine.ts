@@ -30,7 +30,10 @@ interface Read {
   at: number;
 }
 
-export type ScanEffect = { type: "submit"; payload: string; clientScanId: string } | null;
+export type ScanEffect =
+  | { type: "submit"; payload: string; clientScanId: string }
+  | { type: "queue"; payload: string; clientScanId: string }
+  | null;
 
 export const initialScanState: ScanState = { phase: "idle", lastRead: null };
 
@@ -47,6 +50,8 @@ export function onRead(
   payload: string,
   now: number,
   newId: () => string,
+  /** No connection: a shape-valid scan is queued, never verified (SCN-SCAN-14, S9). */
+  offline = false,
 ): { state: ScanState; effect: ScanEffect } {
   const ignored = (lastRead?: Read) => ({
     state: lastRead ? { ...state, lastRead } : state,
@@ -73,6 +78,21 @@ export function onRead(
   }
 
   const clientScanId = newId(); // once per accepted read; reused by every retry (SBR-07)
+
+  if (offline) {
+    // SCN-QUE-02: "Queued — not verified". Never styled or worded as an admission.
+    const view: VerdictView = { outcome: "queued", reason: t("queue.card") };
+    return {
+      state: {
+        phase: "verdict",
+        payload,
+        view,
+        autoDismissAt: now + ADMIT_DISMISS_MS,
+        lastRead,
+      },
+      effect: { type: "queue", payload, clientScanId },
+    };
+  }
   return {
     state: { phase: "submitting", payload, clientScanId, lastRead },
     effect: { type: "submit", payload, clientScanId },

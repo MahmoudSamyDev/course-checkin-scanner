@@ -4,8 +4,11 @@ import { getApiError } from "@/services/apiError";
 import { getDeviceId } from "@/services/device";
 import { now } from "@/services/serverClock";
 import { newUuid } from "@/services/uuid";
-import { useAppDispatch } from "@/store/hooks";
+import { QUEUE_CAP } from "@/domain/queue";
+import { scanQueued, selectQueue } from "@/store/slices/queue";
 import { scanRecorded } from "@/store/slices/recent";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { t } from "@/i18n";
 import { verdictHaptic } from "./haptics";
 import { initialScanState, onDismiss, onRead, onResult, onRetry, onTick } from "./scanMachine";
 import type { ScanEffect, ScanState } from "./scanMachine";
@@ -16,8 +19,9 @@ import { describeVerdict } from "./verdictCopy";
  * `meetingId` is the explicit door every scan is recorded against (SBR-04). Pass `active=false`
  * when the camera is not live: any open card is cleared and reads are ignored.
  */
-export function useScanner(meetingId: string | null, active: boolean) {
+export function useScanner(meetingId: string | null, active: boolean, offline = false) {
   const dispatch = useAppDispatch();
+  const queued = useAppSelector(selectQueue).length;
   const [confirm] = useConfirmCheckInMutation();
   const [state, setState] = useState<ScanState>(initialScanState);
   const ref = useRef<ScanState>(initialScanState);
@@ -30,7 +34,7 @@ export function useScanner(meetingId: string | null, active: boolean) {
   }, []);
 
   const submit = useCallback(
-    async (effect: NonNullable<ScanEffect>) => {
+    async (effect: Extract<NonNullable<ScanEffect>, { type: "submit" }>) => {
       const door = doors.current.get(effect.clientScanId) ?? meetingId;
       if (!door) {
         apply(onDismiss(ref.current));
@@ -73,20 +77,45 @@ export function useScanner(meetingId: string | null, active: boolean) {
   const onScan = useCallback(
     (payload: string) => {
       if (!active || !meetingId) return;
-      const r = onRead(ref.current, payload, now(), newUuid);
+      const r = onRead(ref.current, payload, now(), newUuid, offline);
+      if (offline && r.effect?.type === "queue" && queued >= QUEUE_CAP) {
+        // Full: say so plainly instead of pretending the scan was saved.
+        apply({
+          phase: "verdict",
+          payload,
+          view: { outcome: "refused", reason: t("queue.full") },
+          autoDismissAt: null,
+          lastRead: { payload, at: now() },
+        });
+        return;
+      }
       apply(r.state);
+      if (r.effect?.type === "queue") {
+        dispatch(
+          scanQueued({
+            clientScanId: r.effect.clientScanId,
+            payload,
+            meetingId,
+            scannedAt: new Date(now()).toISOString(),
+          }),
+        );
+        dispatch(
+          scanRecorded({ id: r.effect.clientScanId, at: now(), name: null, outcome: "queued" }),
+        );
+        return;
+      }
       if (r.state.phase === "verdict" && r.effect === null && ref.current !== state) {
         void verdictHaptic(r.state.view.outcome); // the on-device refusal
       }
-      if (r.effect) void submit(r.effect);
+      if (r.effect?.type === "submit") void submit(r.effect);
     },
-    [active, apply, meetingId, state, submit],
+    [active, apply, dispatch, meetingId, offline, queued, state, submit],
   );
 
   const retry = useCallback(() => {
     const r = onRetry(ref.current);
     apply(r.state);
-    if (r.effect) void submit(r.effect);
+    if (r.effect?.type === "submit") void submit(r.effect);
   }, [apply, submit]);
 
   const dismiss = useCallback(() => apply(onDismiss(ref.current)), [apply]);

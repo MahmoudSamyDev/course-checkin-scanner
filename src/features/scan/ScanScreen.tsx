@@ -9,7 +9,6 @@ import Viewfinder from "@/components/scan/Viewfinder";
 import WindowGauge from "@/components/scan/WindowGauge";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
-import OfflineBanner from "@/components/ui/OfflineBanner";
 import { resolveDoor } from "@/domain/door";
 import { getWindowState, isScanOpen } from "@/domain/window";
 import { useIsOffline } from "@/hooks/useIsOffline";
@@ -66,8 +65,8 @@ export default function ScanScreen({ focused, onGoHome }: Props) {
   const windowOpen = win !== null && isScanOpen(getWindowState(now, win));
   const granted = permission?.granted === true;
 
-  const cameraActive = focused && appActive && windowOpen && granted && !offline;
-  const { state, onScan, retry, dismiss } = useScanner(meeting?.id ?? null, cameraActive);
+  const cameraActive = focused && appActive && windowOpen && granted;
+  const { state, onScan, retry, dismiss } = useScanner(meeting?.id ?? null, cameraActive, offline);
 
   // The screen stays awake while scanning, and only then.
   useEffect(() => {
@@ -117,19 +116,6 @@ export default function ScanScreen({ focused, onGoHome }: Props) {
             nowMs={now}
           />
         ) : null}
-      </Blocked>
-    );
-  }
-
-  if (offline) {
-    return (
-      <Blocked
-        kind="error"
-        heading={t("scan.offline.title")}
-        body={t("scan.offline.body")}
-        action={homeAction}
-      >
-        <OfflineBanner />
       </Blocked>
     );
   }

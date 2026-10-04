@@ -1,4 +1,5 @@
 import { Redirect, Slot } from "expo-router";
+import { useQueueSync } from "@/features/queue/useQueueSync";
 import { useGetMeQuery } from "@/features/auth/api";
 import { useAppSelector } from "@/store/hooks";
 import { selectAuthStatus } from "@/store/slices/auth";
@@ -13,6 +14,7 @@ import { selectAuthStatus } from "@/store/slices/auth";
  */
 export default function RootGroupLayout() {
   const status = useAppSelector(selectAuthStatus);
+  useQueueSync();
   useGetMeQuery(undefined, { skip: status !== "signedIn" });
 
   if (status === "signedOut") return <Redirect href="/(auth)/sign-in" />;

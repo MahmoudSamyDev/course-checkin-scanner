@@ -1,6 +1,7 @@
 import { clearTokens } from "@/services/tokenStore";
 import { api } from "@/store/api";
 import type { AppDispatch } from "@/store/store";
+import { queueCleared } from "@/store/slices/queue";
 import { recentCleared } from "@/store/slices/recent";
 import { doorCleared } from "@/store/slices/session";
 import { signedOut } from "@/store/slices/auth";
@@ -32,6 +33,7 @@ export function signOut(options: { everywhere?: boolean } = {}) {
     dispatch(api.util.resetApiState());
     dispatch(doorCleared());
     dispatch(recentCleared());
+    dispatch(queueCleared());
     return { ok: true };
   };
 }
