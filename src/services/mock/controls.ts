@@ -15,6 +15,8 @@ export interface MockControls {
   clockOffsetMs: number;
   /** The scanner-only second session (SAF-2610-X) is visible, so two doors can be open together. */
   secondDoor: boolean;
+  /** DEV ONLY: any QR code is treated as a ticket — it is mapped to a seeded student by its content. */
+  acceptAnyQr: boolean;
 }
 
 export const defaultControls: MockControls = {
@@ -23,6 +25,8 @@ export const defaultControls: MockControls = {
   forceServerError: false,
   clockOffsetMs: 0,
   secondDoor: true,
+  // On for a person trying the app; off under Jest, where the contract tests need the real rules.
+  acceptAnyQr: process.env.JEST_WORKER_ID === undefined,
 };
 
 export const mockControls: MockControls = { ...defaultControls };

@@ -27,6 +27,8 @@ export const settings = {
 
 /** `clientScanId` → the verdict first returned for it, per assistant and meeting (SBR-07). */
 export const idempotency = new Map<string, Verdict>();
+/** DEV accept-any-QR: raw QR content -> the ticket id it was mapped to (stable for the session). */
+export const anyQrMap = new Map<string, string>();
 let checkInSeq = 0;
 
 /** Failed sign-ins per phone, as timestamps (ms, mock clock). 10 per hour (SRS §7.6). */
@@ -57,6 +59,7 @@ export function resetMockDb(): void {
   world = buildWorld();
   fixtures = buildFixtures(world);
   idempotency.clear();
+  anyQrMap.clear();
   checkInSeq = 0;
   loginFailures.clear();
   activationAttempts.clear();

@@ -9,6 +9,7 @@ import { scanQueued, selectQueue } from "@/store/slices/queue";
 import { scanRecorded } from "@/store/slices/recent";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { t } from "@/i18n";
+import { acceptAnyQr } from "./devAcceptAny";
 import { verdictHaptic } from "./haptics";
 import { initialScanState, onDismiss, onRead, onResult, onRetry, onTick } from "./scanMachine";
 import type { ScanEffect, ScanState } from "./scanMachine";
@@ -77,7 +78,14 @@ export function useScanner(meetingId: string | null, active: boolean, offline = 
   const onScan = useCallback(
     (payload: string) => {
       if (!active || !meetingId) return;
-      const r = onRead(ref.current, payload, now(), newUuid, offline);
+      const r = onRead(
+        ref.current,
+        payload,
+        now(),
+        newUuid,
+        offline,
+        acceptAnyQr() ? () => true : undefined,
+      );
       if (offline && r.effect?.type === "queue" && queued >= QUEUE_CAP) {
         // Full: say so plainly instead of pretending the scan was saved.
         apply({

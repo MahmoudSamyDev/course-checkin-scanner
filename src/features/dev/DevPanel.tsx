@@ -167,6 +167,18 @@ export function DevPanel() {
           </Row>
         </Section>
 
+        <Section title="Scanning">
+          <Row label="Accept ANY QR code (maps it to a student)">
+            <Switch
+              value={mockControls.acceptAnyQr}
+              onValueChange={(v) => {
+                mockControls.acceptAnyQr = v;
+                rerender();
+              }}
+            />
+          </Row>
+        </Section>
+
         <Section title="Network">
           <View className="flex-row flex-wrap gap-2">
             <Chip

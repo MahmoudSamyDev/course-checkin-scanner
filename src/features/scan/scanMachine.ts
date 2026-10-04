@@ -52,6 +52,8 @@ export function onRead(
   newId: () => string,
   /** No connection: a shape-valid scan is queued, never verified (SCN-SCAN-14, S9). */
   offline = false,
+  /** Replaceable only by the dev "accept any QR" mode. */
+  isShapeValid: (payload: string) => boolean = isTicketPayloadShape,
 ): { state: ScanState; effect: ScanEffect } {
   const ignored = (lastRead?: Read) => ({
     state: lastRead ? { ...state, lastRead } : state,
@@ -70,7 +72,7 @@ export function onRead(
   const lastRead = { payload, at: now };
 
   // SCN-SCAN-05: anything that is not a ticket is refused on the device — no network call.
-  if (!isTicketPayloadShape(payload)) {
+  if (!isShapeValid(payload)) {
     return {
       state: { phase: "verdict", payload, view: malformed(), autoDismissAt: null, lastRead },
       effect: null,

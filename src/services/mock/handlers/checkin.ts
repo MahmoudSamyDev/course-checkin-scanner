@@ -16,8 +16,8 @@ import type {
   RosterStudent,
 } from "@/domain/session";
 import { mockControls, mockNow } from "../controls";
-import { verifyTicketSignature } from "../crypto";
-import { findAssistantById, getWorld, idempotency, nextCheckInId, settings } from "../db";
+import { ticketPayload, verifyTicketSignature } from "../crypto";
+import { anyQrMap, findAssistantById, getWorld, idempotency, nextCheckInId, settings } from "../db";
 import { fail, ok } from "../respond";
 import type { BookingRec, CheckInRec, MeetingRec, SessionRec, TicketRec } from "../seed/world";
 import type { MockResponse, Route } from "../types";
@@ -246,6 +246,49 @@ function evaluate(input: Evaluation): Verdict {
   };
 }
 
+// ── DEV: accept any QR ─────────────────────────────────────────────────────────────────────────
+
+function fnv(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+/**
+ * Front-end testing aid (`mockControls.acceptAnyQr`): a payload that is not one of our real,
+ * correctly signed tickets is mapped to a seeded student of the door's session, chosen by a hash
+ * of the QR content — the same QR is always the same student (so scanning it twice is "already").
+ * The real rules (window, already, idempotency) still apply. Never present in a release build.
+ */
+function remapAnyQr(payload: string, meeting: MeetingRec): string {
+  const parsed = parseTicketPayload(payload);
+  const real =
+    parsed !== null &&
+    verifyTicketSignature(parsed.ticketId, parsed.signature) &&
+    getWorld().tickets.some((t) => t.id === parsed.ticketId);
+  if (real) return payload;
+
+  const remembered = anyQrMap.get(payload);
+  if (remembered) return ticketPayload(remembered);
+
+  const world = getWorld();
+  const tickets = world.bookings
+    .filter((b) => b.sessionId === meeting.sessionId && b.status === "PAID")
+    .map((b) => world.tickets.find((t) => t.bookingId === b.id))
+    .filter((t): t is TicketRec => t !== undefined);
+  if (tickets.length === 0) return payload;
+
+  // A first scan should admit someone, so prefer students who have not arrived yet; the choice is
+  // remembered so the same QR is always the same student (a second scan then says "already").
+  const waiting = tickets.filter(
+    (t) => !liveCheckIns().some((c) => c.ticketId === t.id && c.meetingId === meeting.id),
+  );
+  const pool = waiting.length > 0 ? waiting : tickets;
+  const chosen = pool[fnv(payload) % pool.length];
+  anyQrMap.set(payload, chosen.id);
+  return ticketPayload(chosen.id);
+}
+
 // ── Request validation ─────────────────────────────────────────────────────────────────────────
 
 const str = (v: unknown): v is string => typeof v === "string" && v.length > 0;
@@ -289,8 +332,13 @@ function runScan(
   const key = idempotencyKey(caller, meeting.id, clientScanId);
   if (mode !== "verify" && idempotency.has(key)) return ok(idempotency.get(key));
 
+  const payload =
+    mode !== "manual" && mockControls.acceptAnyQr
+      ? remapAnyQr(body.payload as string, meeting)
+      : (body.payload as string | undefined);
+
   const verdict = evaluate({
-    payload: body.payload as string | undefined,
+    payload,
     booking,
     meeting,
     clientScanId,
