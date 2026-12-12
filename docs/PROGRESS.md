@@ -1,8 +1,8 @@
 # Progress Tracker — Scanner app
 
-**Current phase:** S1–S5 built 🧪 (803 Jest tests green, typecheck + lint clean). **Review point M1 reached — owner: run `npx expo start`, open Expo Go, sign in with the mock accounts, open Profile → Dev panel / Component gallery. Detailed phase reports for S2–S5 were not written (usage limit): see commits and DECISIONS SD-023…SD-033.**
-**Mode: build-ahead** (`AGENTS.md` §5.3) — code and headless tests now, no device. Phases end **🧪**, never ✅; everything needing a phone goes to `docs/DEVICE_VERIFICATION.md`.
-**Last updated:** 2026-10-04
+**Current phase:** S1–S10, **F1** (fixes + design continuation) and **F2** (profile, scan settings, beep) built 🧪. **Nothing from the SRS's Must/Should list is left unbuilt except S11** (real API). **Next: the owner's device pass** — collect defects from `DEVICE_VERIFICATION.md` (D-01…D-116) and hand them over in one list. S11 is parked: the owner wants design work against the mock, no real backend yet. **Review points M1 and M2 are still open** — nothing has been checked on a phone (`docs/DEVICE_VERIFICATION.md`, D-01…D-116).
+**Mode: build-ahead** (`AGENTS.md` §5.3) — code only, no device, and **no unit tests** (owner's decision, SD-040). Headless gate: `typecheck` + `lint` + `check:release`. Phases end **🧪**, never ✅.
+**Last updated:** 2026-12-12
 
 Agents update this file in every loop iteration (`AGENTS.md` §5.2). Phase definitions: `docs/PHASES.md`.
 
@@ -21,8 +21,10 @@ Agents update this file in every loop iteration (`AGENTS.md` §5.2). Phase defin
 | S8 | Students, student sheet & profile | 🧪 | **Review point M2** — the door works end to end |
 | S9 | Offline queue (Should) | 🧪 | Droppable; must never imply an admission |
 | S10 | QA, accessibility & hardening | 🧪 | Two physical devices, one low-end |
-| S11 | Real API switch | ⬜ | ⛔ Blocked on the backend (SD-DEP-01/02) and the Dashboard's activation codes (SD-DEP-03) |
+| S11 | Real API switch | ⬜ | ⛔ Blocked on the backend (SD-DEP-01/02) and the Dashboard's activation codes (SD-DEP-03); parked by the owner (design-only for now) |
 | S12 | Final review & hand-off | ⬜ | |
+| F1 | Fixes + design continuation | 🧪 | Unit tests removed (SD-040); 7 bugs fixed (SD-041); SCN-HOME-04/05, SCN-SCAN-11/13, SCN-STU-09 built (SD-042). Device rows D-95…D-107 |
+| F2 | Profile, scan settings, beep | 🧪 | Avatar, phone change, unsaved guard, copy reference/diagnostics, scan settings, sounds, modal sign-in gate (SD-043…045). Device rows D-108…D-116 |
 
 Legend: ⬜ not started · 🔄 in progress · 🧪 built, not device-verified · ✅ done (device-verified) · ⚠️ done with notes · ⛔ blocked
 
@@ -119,3 +121,41 @@ Built: `src/security.test.ts` (17 source-level security/privacy rules), `npm run
 
 ### Phase S9 — Offline queue: 🧪 built, not device-verified
 `domain/queue.ts` (cap, expiry, batches, backoff, acknowledge-only removal), `queueStore` (4 fields on disk, re-picked on load), slice + persistence wiring, offline path in the scan machine (Queued card, repeat suppression, queue-full card), `flushQueue` (batches, progress saved per batch, no double-send), `useQueueSync` (auto on reconnect with backoff), Home strip + Send now, sync report screen, sign-out guard. 973 tests green; release check clean. See SD-036 (product-risk note). Device rows D-90…D-94.
+
+### Phase F1 — fixes and design continuation: 🧪 built, not device-verified
+**Asked by the owner (2026-12-12):** delete all unit tests, fix the bugs found in the review, continue as design only against the mock.
+
+**Delivered.** Unit tests and Jest removed (SD-040). Fixed (SD-041): a haptic on every camera frame while a code stays in view; Home/Students hiding cached data (and the Start button) after one failed poll; the queue's auto-retry stalling after a partial flush; the sync report losing earlier rejections; no runtime check of server responses (new `services/contract/runtime.ts`); the Scan tab saying "closed" before it knew; Arabic digits in roster search; Undo not expiring on screen; the worklets Babel plugin running twice; the mock going stale after October 2026 (it now starts at the demo moment — SD-039). Built (SD-042): "Open the students list" when the window is closed (SCN-HOME-04, SCN-SCAN-13), tappable recent scans that open the student's sheet (SCN-HOME-05), the 4-second hint as a button into a focused search (SCN-SCAN-11), roster refresh on tab focus (SCN-STU-09).
+
+**Verified (headless):** `npm run typecheck`, `npm run lint`, `npm run check:release` (production bundle has no mock, seed, dev panel, request log or `/admin`). The fixes were also run once against the old test suite before it was deleted. **Not verified:** everything in D-95…D-107.
+
+**Needs a human eye.** The hint bar's look on the camera (D-103); the spacing of the ghost "Home" button under the closed-state empty state (D-102); whether RTL works in Expo Go at all (D-107 — Expo's docs say it is disabled there before SDK 58, so the M1 check of the Arabic layout may need a development build).
+
+**Deviations / not built.** The beep (SCN-SCAN-09) needs `expo-audio` and a sound file — a new dependency is the owner's call. D-84's profile items are still open. `(modals)` routes are still outside the auth gate (SD-041).
+
+**🎓 Claude ecosystem lesson — Memory: making an owner's decision stick across sessions**
+- **Concept:** Claude Code keeps a per-project memory folder. Short notes there, indexed by `MEMORY.md`, are loaded at the start of later sessions, next to `CLAUDE.md` and `AGENTS.md`.
+- **How we used it here:** "no unit tests" contradicts years of habit and this repo's own earlier rules. So it went into three places: a memory note (why, and how to apply it), the decision log (SD-040), and `AGENTS.md`/`CLAUDE.md` themselves. Otherwise a future session following the old text would quietly write the tests again.
+- **Why it matters:** an agent follows the instructions it can see. A decision made in chat and never written down is undone the next time someone says "continue".
+- **Try it yourself:** run `/memory` in Claude Code to open and edit what it remembers. Or say "remember that …" and check the note it writes.
+- **Docs:** https://code.claude.com/docs/en/memory
+
+### Phase F2 — profile, scan settings, beep: 🧪 built, not device-verified
+**Asked by the owner (2026-12-12):** build everything F1 left open, then hand over for one device pass.
+
+**Delivered.** **Beep** (SCN-SCAN-09): `expo-audio`, four generated tones, a distinct feedback for each outcome, queued included. **Scan settings** (SCN-PRO-07): sound, haptics, torch at start, keep-awake — saved on the phone and applied on the Scan screen. **Avatar** (SCN-PRO-04): library or camera, square crop, type/size check, spinner, Retry without picking again, Remove. **Phone change** (SCN-PRO-03): current password only when the number changes, `PHONE_TAKEN` on the field. **Unsaved-changes guard** (SCN-PRO-09) on Personal info and Change password. **Copy** the booking reference (SCN-STU-06) and **diagnostics** (SCN-PRO-08). **Modals** now leave for sign-in the moment the session ends.
+
+**Verified (headless):** typecheck, lint, `check:release` (bundles the sounds; no mock or dev code in release). **Not verified:** D-108…D-116.
+
+**API contract:** `DELETE /assistant/me/avatar` is an **addition**; the upload's multipart field is assumed to be `avatar` (SD-043). Agents cannot edit `SRS.md`, so the owner should carry these to SRS §7.3/§7.6.
+
+**Needs a human eye.** The tones at a real door (D-108 — too loud, too quiet, too similar?); the Settings rows with the native switch in RTL (D-109); the photo editor's layout and the picker on iOS (D-111).
+
+**Left for the owner.** `expo install --check` asks for `expo-asset` 12.0.14 (a new SDK 54 patch, not caused by this phase; versions are pinned — SD-044). An upload *percentage* instead of a spinner (SD-043).
+
+**🎓 Claude ecosystem lesson — Permissions as a guardrail you can read**
+- **Concept:** `.claude/settings.json` holds `allow` and `deny` rules for tools, e.g. `Read(./.env)` or `Edit(./docs/SRS.md)`. A denied call simply doesn't happen, whatever the prompt says.
+- **How we used it here:** this phase changed the API contract (a new `DELETE` endpoint), and normally the SRS revision history would be updated. The deny rule on `SRS.md` stopped that, so the change is logged in DECISIONS and flagged to you instead. Earlier, reading `.env.example` was blocked the same way.
+- **Why it matters:** in an unattended run, deny rules are a boundary that doesn't depend on the model remembering a rule. It's the right tool for "only a human edits this".
+- **Try it yourself:** open `.claude/settings.json`, add `"Edit(./app.json)"` under `deny`, and ask Claude to change the app name. Watch it get refused, then remove the rule.
+- **Docs:** https://code.claude.com/docs/en/settings

@@ -3,7 +3,8 @@ import type { ReportLine } from "@/domain/queue";
 import { now } from "@/services/serverClock";
 import {
   entriesReplaced,
-  reportSet,
+  reportAdded,
+  syncAnswered,
   selectQueue,
   selectSyncing,
   syncingSet,
@@ -17,15 +18,22 @@ import { checkinApi } from "../checkin/api";
  * acknowledged it**, and progress is saved after every batch — so a drop mid-flush loses nothing
  * and the same `clientScanId` can never record twice (SBR-07).
  *
- * Returns `ok: false` when the server could not be reached; the caller retries with backoff.
+ * Returns `ok: false` when the server could not be reached, `skipped: true` when another flush
+ * was already running, and `remaining` — what is still waiting afterwards (unreachable, or not
+ * acknowledged). The caller retries with backoff while anything remains.
  */
+export interface FlushResult {
+  ok: boolean;
+  sent: number;
+  remaining: number;
+  skipped: boolean;
+}
+
 export function flushQueue() {
-  return async (
-    dispatch: AppDispatch,
-    getState: () => RootState,
-  ): Promise<{ ok: boolean; sent: number }> => {
-    if (selectSyncing(getState()) || selectQueue(getState()).length === 0) {
-      return { ok: true, sent: 0 };
+  return async (dispatch: AppDispatch, getState: () => RootState): Promise<FlushResult> => {
+    const waiting = selectQueue(getState()).length;
+    if (selectSyncing(getState()) || waiting === 0) {
+      return { ok: true, sent: 0, remaining: waiting, skipped: waiting > 0 };
     }
     dispatch(syncingSet(true));
 
@@ -50,13 +58,14 @@ export function flushQueue() {
       for (const e of batch) if (!stay.has(e.clientScanId)) drop.add(e.clientScanId);
       lines.push(...got);
       sent += got.length;
+      dispatch(syncAnswered(now()));
       // Save progress now: only acknowledged entries leave.
       dispatch(entriesReplaced(selectQueue(getState()).filter((e) => !drop.has(e.clientScanId))));
     }
 
     dispatch(entriesReplaced(selectQueue(getState()).filter((e) => !drop.has(e.clientScanId))));
-    if (lines.length > 0) dispatch(reportSet(lines));
+    if (lines.length > 0) dispatch(reportAdded(lines));
     dispatch(syncingSet(false));
-    return { ok, sent };
+    return { ok, sent, remaining: selectQueue(getState()).length, skipped: false };
   };
 }

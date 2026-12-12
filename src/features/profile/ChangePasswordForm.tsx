@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { View } from "react-native";
 import { z } from "zod";
@@ -37,7 +37,14 @@ type Values = { currentPassword: string; newPassword: string; confirm: string };
 const msg = (m?: string) => (m ? t(m as MessageKey) : undefined);
 
 /** SCN-PRO-05: current + new + confirm, same rules as activation, server errors on their fields. */
-export default function ChangePasswordForm({ onDone }: { onDone: () => void }) {
+export default function ChangePasswordForm({
+  onDone,
+  onDirtyChange,
+}: {
+  onDone: () => void;
+  /** Unsaved edits exist — the screen asks before leaving (SCN-PRO-09). */
+  onDirtyChange?: (dirty: boolean) => void;
+}) {
   const toast = useToast();
   const { data: me } = useGetMeQuery();
   const [change, { isLoading }] = useChangePasswordMutation();
@@ -49,13 +56,15 @@ export default function ChangePasswordForm({ onDone }: { onDone: () => void }) {
     handleSubmit,
     setError,
     watch,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { currentPassword: "", newPassword: "", confirm: "" },
     mode: "onBlur",
     reValidateMode: "onChange",
   });
+
+  useEffect(() => onDirtyChange?.(isDirty), [isDirty, onDirtyChange]);
 
   const onSubmit = handleSubmit(async ({ currentPassword, newPassword }) => {
     setFailed(false);

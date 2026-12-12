@@ -1,7 +1,8 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useCameraPermissions } from "expo-camera";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { useEffect, useState } from "react";
-import { AppState, Linking, Text, View } from "react-native";
+import { AppState, Linking, Pressable, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import ScanControls from "@/components/scan/ScanControls";
 import VerdictCard from "@/components/scan/VerdictCard";
@@ -9,17 +10,20 @@ import Viewfinder from "@/components/scan/Viewfinder";
 import WindowGauge from "@/components/scan/WindowGauge";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
+import Skeleton from "@/components/ui/Skeleton";
 import { resolveDoor } from "@/domain/door";
 import { getWindowState, isScanOpen } from "@/domain/window";
 import { useIsOffline } from "@/hooks/useIsOffline";
 import { useServerNow } from "@/hooks/useServerNow";
 import { t } from "@/i18n";
-import { useAppSelector } from "@/store/hooks";
-import { selectMeetingId } from "@/store/slices/session";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { selectMeetingId, studentsIntentSet } from "@/store/slices/session";
+import { selectSettings } from "@/store/slices/settings";
 import { ACTIVE_POLL_MS, useGetActiveQuery } from "../checkin/api";
 import ScannerCamera from "./ScannerCamera";
 import { describeUnreachable } from "./verdictCopy";
 import { useScanner } from "./useScanner";
+import { scanColors } from "@/theme/tokens";
 
 const HINT_AFTER_MS = 4000; // SCN-SCAN-11
 
@@ -27,6 +31,8 @@ interface Props {
   /** The tab is focused. The camera is released the moment it is not (SCN-SCAN-15). */
   focused: boolean;
   onGoHome: () => void;
+  /** Go to the Students tab (what to do there, if anything, is in `studentsIntent`). */
+  onOpenStudents: () => void;
 }
 
 const isForeground = (s: string | null | undefined) => s !== "background" && s !== "inactive";
@@ -43,18 +49,24 @@ function useAppActive(): boolean {
 /**
  * Scan — "Can this student come in?" (SCN-SCAN-01…16). The camera mounts only when **all four**
  * hold: the tab is focused, the window is open, permission is granted and the app is in the
- * foreground (engineering §6) — and V1 also needs a connection (SD-009). Anything else is a
- * designed state with a next step, never a black screen.
+ * foreground (engineering §6). Offline, it stays live and shape-valid scans are queued (S9,
+ * SD-036). Anything else is a designed state with a next step, never a black screen.
  */
-export default function ScanScreen({ focused, onGoHome }: Props) {
+export default function ScanScreen({ focused, onGoHome, onOpenStudents }: Props) {
   const insets = useSafeAreaInsets();
+  const dispatch = useAppDispatch();
   const [permission, requestPermission] = useCameraPermissions();
   const appActive = useAppActive();
   const offline = useIsOffline();
   const chosenId = useAppSelector(selectMeetingId);
-  const { data } = useGetActiveQuery(undefined, { pollingInterval: ACTIVE_POLL_MS });
+  const { data, isError, refetch } = useGetActiveQuery(undefined, {
+    pollingInterval: ACTIVE_POLL_MS,
+  });
   const now = useServerNow(1000, data);
-  const [torch, setTorch] = useState(false);
+  const settings = useAppSelector(selectSettings);
+  // SCN-SCAN-10: starts at the Settings default, then remembers its last state for the session.
+  const [torch, setTorch] = useState(settings.torchDefault);
+  useEffect(() => setTorch(settings.torchDefault), [settings.torchDefault]);
   const [hint, setHint] = useState(false);
 
   const door = resolveDoor(data?.open ?? [], chosenId);
@@ -68,12 +80,12 @@ export default function ScanScreen({ focused, onGoHome }: Props) {
   const cameraActive = focused && appActive && windowOpen && granted;
   const { state, onScan, retry, dismiss } = useScanner(meeting?.id ?? null, cameraActive, offline);
 
-  // The screen stays awake while scanning, and only then.
+  // The screen stays awake while scanning, and only then — unless Settings turned it off.
   useEffect(() => {
-    if (!cameraActive) return;
+    if (!cameraActive || !settings.keepAwake) return;
     void activateKeepAwakeAsync("scan");
     return () => void deactivateKeepAwake("scan");
-  }, [cameraActive]);
+  }, [cameraActive, settings.keepAwake]);
 
   // After 4 s without a card, offer the manual route (SCN-SCAN-11).
   useEffect(() => {
@@ -84,6 +96,35 @@ export default function ScanScreen({ focused, onGoHome }: Props) {
   }, [cameraActive, state.phase, state.lastRead]);
 
   const homeAction = { label: t("scan.goHome"), onPress: onGoHome };
+  const studentsAction = { label: t("students.open"), onPress: onOpenStudents };
+  // SCN-SCAN-11: "can't scan?" lands in the list with the search field focused.
+  const findInList = () => {
+    dispatch(studentsIntentSet({ kind: "search" }));
+    onOpenStudents();
+  };
+
+  // Nothing known yet: say "loading" or "couldn't load" — never "scanning is closed", which would
+  // be a guess. (A failed poll with data already cached keeps working from the cache.)
+  if (!data) {
+    if (isError) {
+      return (
+        <Blocked
+          kind="error"
+          heading={t("home.error.title")}
+          body={t("home.error.body")}
+          action={{ label: t("common.retry"), onPress: () => void refetch() }}
+        />
+      );
+    }
+    return (
+      <SafeAreaView testID="scan-loading" className="flex-1 bg-paper">
+        <View className="gap-4 px-4 pt-4">
+          <Skeleton variant="block" />
+          <Skeleton widthClass="w-2/3" />
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   if (door.kind === "choose") {
     return (
@@ -97,13 +138,14 @@ export default function ScanScreen({ focused, onGoHome }: Props) {
   }
 
   if (!meeting || !windowOpen) {
-    const next = data?.next;
+    const next = data.next;
     return (
       <Blocked
         kind="blocked"
         heading={t("scan.closed.title")}
         body={t("window.rule")}
-        action={homeAction}
+        action={studentsAction}
+        secondary={homeAction}
       >
         {(win ?? next) ? (
           <WindowGauge
@@ -153,13 +195,24 @@ export default function ScanScreen({ focused, onGoHome }: Props) {
       <Viewfinder
         state={state.phase === "submitting" ? "reading" : "idle"}
         instruction={t("viewfinder.instruction")}
-      >
-        {hint && !card ? (
-          <Text testID="scan-hint" className="text-center font-sans text-caption text-scan-muted">
-            {t("scan.hint")}
-          </Text>
-        ) : null}
-      </Viewfinder>
+      />
+
+      {hint && !card ? (
+        // Outside the viewfinder, which never takes touches. A quiet bar, not a button that
+        // competes with the camera: one line on the scan chrome, a full 48 px target.
+        <View style={{ position: "absolute", bottom: insets.bottom + 12, start: 12, end: 12 }}>
+          <Pressable
+            testID="scan-hint"
+            accessibilityRole="button"
+            accessibilityLabel={t("scan.hint")}
+            onPress={findInList}
+            className="h-control flex-row items-center justify-center gap-2 rounded-md bg-scan-chrome px-4 active:opacity-80"
+          >
+            <Ionicons name="search" size={18} color={scanColors.text} />
+            <Text className="font-sans-medium text-body text-scan-text">{t("scan.hint")}</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       <View style={{ position: "absolute", top: insets.top + 8, start: 12, end: 12 }}>
         <ScanControls
@@ -198,18 +251,26 @@ function Blocked({
   heading,
   body,
   action,
+  secondary,
   children,
 }: {
   kind: "blocked" | "error";
   heading: string;
   body: string;
   action: { label: string; onPress: () => void };
+  /** A quieter second way out (e.g. back to Home under "Open the students list"). */
+  secondary?: { label: string; onPress: () => void };
   children?: React.ReactNode;
 }) {
   return (
     <SafeAreaView className="flex-1 bg-paper">
       <View className="gap-4 px-4 pt-4">{children}</View>
       <EmptyState kind={kind} heading={heading} body={body} action={action} />
+      {secondary ? (
+        <View className="-mt-8 px-6">
+          <Button variant="ghost" size="md" label={secondary.label} onPress={secondary.onPress} />
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }

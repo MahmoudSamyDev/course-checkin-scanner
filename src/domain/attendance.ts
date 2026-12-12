@@ -46,9 +46,18 @@ export function filterCounts(students: readonly RosterStudent[]): Record<Attenda
 
 // ── Search (SCN-STU-04) ─────────────────────────────────────────────────────────────────────────
 
-/** Case-, diacritic- and alef/yaa/ta-marbuta-insensitive, so "احمد" finds "أحمد" and "منه" finds "منة". */
+const ARABIC_INDIC = /[\u0660-\u0669\u06F0-\u06F9]/g;
+
+/**
+ * Case-, diacritic- and alef/yaa/ta-marbuta-insensitive, so "احمد" finds "أحمد" and "منه" finds
+ * "منة". Arabic-Indic digits become Latin, so a phone typed on an Arabic keyboard ("٠١٠…") matches.
+ */
 export function normalizeText(text: string): string {
   return text
+    .replace(ARABIC_INDIC, (d) => {
+      const code = d.charCodeAt(0);
+      return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
+    })
     .normalize("NFKD")
     .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
     .replace(/[أإآٱ]/g, "ا")

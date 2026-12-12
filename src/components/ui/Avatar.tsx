@@ -5,11 +5,16 @@ import { initials } from "@/domain/initials";
 interface Props {
   name: string;
   uri?: string | null;
-  size?: 32 | 40 | 56;
+  size?: 32 | 40 | 56 | 96;
 }
 
-const box = { 32: "h-8 w-8", 40: "h-10 w-10", 56: "h-14 w-14" } as const;
-const text = { 32: "text-label", 40: "text-subheading", 56: "text-heading" } as const;
+const box = { 32: "h-8 w-8", 40: "h-10 w-10", 56: "h-14 w-14", 96: "h-24 w-24" } as const;
+const text = {
+  32: "text-label",
+  40: "text-subheading",
+  56: "text-heading",
+  96: "text-title",
+} as const;
 
 /** Photo when there is one, otherwise initials on `cyan-wash`. Decorative: the name is nearby. */
 export default function Avatar({ name, uri, size = 40 }: Props) {

@@ -25,7 +25,12 @@ import {
   formatTimeRange,
 } from "@/i18n/format";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { doorChosen, doorCleared, selectMeetingId } from "@/store/slices/session";
+import {
+  doorChosen,
+  doorCleared,
+  selectMeetingId,
+  studentsIntentSet,
+} from "@/store/slices/session";
 import Badge from "@/components/ui/Badge";
 import { selectRecent } from "@/store/slices/recent";
 import QueueStrip from "../queue/QueueStrip";
@@ -51,6 +56,8 @@ const roomOf = (m: ActiveMeeting) => loc(m.location.room ?? m.location.name);
 interface Props {
   /** Start scanning — enabled only while the window is open (SCN-HOME-04). */
   onStartScan: () => void;
+  /** Go to the Students tab (what to do there, if anything, is in `studentsIntent`). */
+  onOpenStudents: () => void;
   /** Long-press the title (dev builds): the mock control panel (SMK-03). */
   onTitleLongPress?: () => void;
   onOpenReport?: () => void;
@@ -61,14 +68,19 @@ interface Props {
  * meetings are open; the countdown ticks from server-corrected time; the button only enables
  * while the window is open, but the API is what actually refuses a scan outside it.
  */
-export default function HomeScreen({ onStartScan, onTitleLongPress, onOpenReport }: Props) {
+export default function HomeScreen({
+  onStartScan,
+  onOpenStudents,
+  onTitleLongPress,
+  onOpenReport,
+}: Props) {
   const dispatch = useAppDispatch();
   const toast = useToast();
   const chosenId = useAppSelector(selectMeetingId);
   const recent = useAppSelector(selectRecent);
   const [picker, setPicker] = useState(false);
 
-  const { data, isLoading, isError, isFetching, refetch } = useGetActiveQuery(undefined, {
+  const { data, isLoading, isFetching, refetch } = useGetActiveQuery(undefined, {
     pollingInterval: ACTIVE_POLL_MS,
   });
 
@@ -85,6 +97,15 @@ export default function HomeScreen({ onStartScan, onTitleLongPress, onOpenReport
 
   const door = resolveDoor(open ?? [], chosenId);
   const meeting = door.kind === "single" || door.kind === "chosen" ? door.meeting : null;
+
+  // SCN-HOME-04: when the window is closed, the list is the useful next step.
+  const studentsAction = (
+    <Button variant="secondary" size="md" label={t("students.open")} onPress={onOpenStudents} />
+  );
+  const openRecent = (reference: string) => {
+    dispatch(studentsIntentSet({ kind: "open", reference }));
+    onOpenStudents();
+  };
 
   const header = (
     <View>
@@ -110,7 +131,9 @@ export default function HomeScreen({ onStartScan, onTitleLongPress, onOpenReport
         <Skeleton variant="block" />
       </View>
     );
-  } else if (isError || !data) {
+  } else if (!data) {
+    // Only when there is nothing to show. A failed poll keeps the last good answer on screen —
+    // hiding the meeting and Start button on a flaky network is the worst moment to do it.
     body = (
       <EmptyState
         kind="error"
@@ -172,6 +195,14 @@ export default function HomeScreen({ onStartScan, onTitleLongPress, onOpenReport
                 title={r.name ?? "—"}
                 subtitle={formatClock(r.at)}
                 trailing={<Badge tone={RECENT_TONE[r.outcome]} label={t(RECENT_WORD[r.outcome])} />}
+                // SCN-HOME-05: a named student opens their sheet; a queued or unreadable scan
+                // has nobody to open.
+                onPress={r.reference ? () => openRecent(r.reference as string) : undefined}
+                accessibilityLabel={
+                  r.reference
+                    ? `${r.name ?? ""}, ${t(RECENT_WORD[r.outcome])}, ${formatClock(r.at)}. ${t("home.recent.open")}`
+                    : undefined
+                }
               />
             ))}
           </View>
@@ -179,7 +210,10 @@ export default function HomeScreen({ onStartScan, onTitleLongPress, onOpenReport
         {canScan ? (
           <Button label={t("home.start")} onPress={onStartScan} />
         ) : (
-          <Text className="font-sans text-caption text-graphite">{t("window.rule")}</Text>
+          <View className="gap-3">
+            <Text className="font-sans text-caption text-graphite">{t("window.rule")}</Text>
+            {studentsAction}
+          </View>
         )}
       </View>
     );
@@ -198,6 +232,8 @@ export default function HomeScreen({ onStartScan, onTitleLongPress, onOpenReport
           action={{ label: t("home.refresh"), onPress: () => void refetch() }}
         />
         <Text className="font-sans text-caption text-graphite">{t("window.rule")}</Text>
+        {/* The next meeting's roster is viewable read-only (SCN-STU-10). */}
+        {studentsAction}
       </View>
     );
   } else {

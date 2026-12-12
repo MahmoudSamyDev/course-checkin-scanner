@@ -7,6 +7,7 @@ export default function Home() {
     <>
       <HomeScreen
         onStartScan={() => router.push("/(root)/(tabs)/scan")}
+        onOpenStudents={() => router.navigate("/(root)/(tabs)/students")}
         onOpenReport={() => router.push("/(modals)/sync-report")}
         onTitleLongPress={() => router.push("/dev-panel")}
       />

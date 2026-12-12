@@ -37,6 +37,17 @@ export type ScanEffect =
 
 export const initialScanState: ScanState = { phase: "idle", lastRead: null };
 
+/**
+ * `ignored`: the read changed nothing the assistant can see (a repeat frame, or a different code
+ * while a card is open). The caller must not re-render, buzz or announce for it — the camera
+ * fires many frames a second for a code held in view.
+ */
+export interface ReadResult {
+  state: ScanState;
+  effect: ScanEffect;
+  ignored: boolean;
+}
+
 export type ScanOutcome = { kind: "verdict"; view: VerdictView } | { kind: "unreachable" };
 
 const malformed = (): VerdictView => ({
@@ -54,10 +65,11 @@ export function onRead(
   offline = false,
   /** Replaceable only by the dev "accept any QR" mode. */
   isShapeValid: (payload: string) => boolean = isTicketPayloadShape,
-): { state: ScanState; effect: ScanEffect } {
-  const ignored = (lastRead?: Read) => ({
+): ReadResult {
+  const ignored = (lastRead?: Read): ReadResult => ({
     state: lastRead ? { ...state, lastRead } : state,
     effect: null,
+    ignored: true,
   });
 
   // The same code still in front of the camera: ignore, and keep the quiet period sliding so a
@@ -76,6 +88,7 @@ export function onRead(
     return {
       state: { phase: "verdict", payload, view: malformed(), autoDismissAt: null, lastRead },
       effect: null,
+      ignored: false,
     };
   }
 
@@ -93,11 +106,13 @@ export function onRead(
         lastRead,
       },
       effect: { type: "queue", payload, clientScanId },
+      ignored: false,
     };
   }
   return {
     state: { phase: "submitting", payload, clientScanId, lastRead },
     effect: { type: "submit", payload, clientScanId },
+    ignored: false,
   };
 }
 

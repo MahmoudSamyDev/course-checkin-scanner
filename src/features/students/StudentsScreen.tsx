@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, RefreshControl, Text, View } from "react-native";
+import type { TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Avatar from "@/components/ui/Avatar";
 import Badge from "@/components/ui/Badge";
@@ -17,8 +18,8 @@ import { resolveDoor } from "@/domain/door";
 import type { RosterStudent } from "@/domain/session";
 import { getLocale, t } from "@/i18n";
 import { formatClock } from "@/i18n/format";
-import { useAppSelector } from "@/store/hooks";
-import { selectMeetingId } from "@/store/slices/session";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { selectMeetingId, selectStudentsIntent, studentsIntentDone } from "@/store/slices/session";
 import {
   ACTIVE_POLL_MS,
   ROSTER_POLL_MS,
@@ -37,8 +38,18 @@ const ROW = 72;
  * read-only). Not-yet-arrived first, so the list shrinks as the door works. Held in the in-memory
  * query cache only — never written to the device (SNFR-PRIV-03).
  */
-export default function StudentsScreen({ onGoHome }: { onGoHome: () => void }) {
+export default function StudentsScreen({
+  focused,
+  onGoHome,
+}: {
+  /** The tab is focused: the roster refreshes on every return to it (SCN-STU-09). */
+  focused: boolean;
+  onGoHome: () => void;
+}) {
+  const dispatch = useAppDispatch();
   const chosenId = useAppSelector(selectMeetingId);
+  const intent = useAppSelector(selectStudentsIntent);
+  const searchRef = useRef<TextInput>(null);
   const {
     data: active,
     isError: activeError,
@@ -52,10 +63,10 @@ export default function StudentsScreen({ onGoHome }: { onGoHome: () => void }) {
         ? (active?.next?.id ?? null)
         : null;
 
-  const { data, isLoading, isError, isFetching, refetch } = useGetRosterQuery(meetingId ?? "", {
-    skip: meetingId === null,
-    pollingInterval: ROSTER_POLL_MS,
-  });
+  const { data, isLoading, isFetching, isUninitialized, refetch } = useGetRosterQuery(
+    meetingId ?? "",
+    { skip: meetingId === null, pollingInterval: ROSTER_POLL_MS },
+  );
 
   const [text, setText] = useState("");
   const [term, setTerm] = useState("");
@@ -67,7 +78,40 @@ export default function StudentsScreen({ onGoHome }: { onGoHome: () => void }) {
     return () => clearTimeout(id);
   }, [text]);
 
+  // SCN-STU-09: refresh on every return to the tab, so a student admitted on the other
+  // assistant's phone is not still listed as "not yet". Not on first mount (that is the fetch).
+  const wasFocused = useRef(focused);
+  useEffect(() => {
+    if (focused && !wasFocused.current && meetingId !== null && !isUninitialized) void refetch();
+    wasFocused.current = focused;
+  }, [focused, meetingId, isUninitialized, refetch]);
+
   const students = data?.students;
+
+  // A request from another tab (SCN-SCAN-11 "find in the list", SCN-HOME-05 a recent scan).
+  // Carried out once the roster is on screen, then cleared.
+  useEffect(() => {
+    if (!intent || !focused) return;
+    if (meetingId === null && active) {
+      dispatch(studentsIntentDone()); // nothing to show it in
+      return;
+    }
+    if (!students) return; // still loading: wait
+    if (intent.kind === "search") {
+      if (students.length > 0) searchRef.current?.focus();
+    } else {
+      const match = students.find((s) => s.reference === intent.reference);
+      if (match) {
+        setSelectedId(match.bookingId);
+      } else {
+        // Not on this door's roster (scanned at another door): show the search for it.
+        setFilter("ALL");
+        setText(intent.reference);
+      }
+    }
+    dispatch(studentsIntentDone());
+  }, [intent, focused, students, meetingId, active, dispatch]);
+
   const counts = useMemo(() => (students ? filterCounts(students) : null), [students]);
   const rows = useMemo(
     () => (students ? sortRoster(searchRoster(filterRoster(students, filter), term)) : []),
@@ -128,7 +172,8 @@ export default function StudentsScreen({ onGoHome }: { onGoHome: () => void }) {
         <Skeleton variant="row" count={6} />
       </View>
     );
-  } else if (isError || !data) {
+  } else if (!data) {
+    // A failed poll keeps the last roster on screen; the error state is for "nothing to show".
     body = (
       <EmptyState
         kind="error"
@@ -189,6 +234,7 @@ export default function StudentsScreen({ onGoHome }: { onGoHome: () => void }) {
           ) : null}
           <Field label={t("students.search")}>
             <Input
+              inputRef={searchRef}
               value={text}
               onChangeText={setText}
               placeholder={t("students.search")}

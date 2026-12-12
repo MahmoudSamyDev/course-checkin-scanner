@@ -187,3 +187,61 @@ SRS §7.3 names `GET /assistant/me` and the error envelope but not every field. 
 
 ### SD-037 · 2026-10-04 · DEV "accept any QR" mode (to remove at S11)
 For front-end testing with no real tickets: with the mock on and outside Jest, `mockControls.acceptAnyQr` is true by default (switch in the dev panel → Scanning). The app skips its on-device shape refusal (`features/scan/devAcceptAny.ts`) and the mock maps any QR to a seeded not-yet-arrived student of the door's session by a hash, remembered per QR (same QR = same student; scanning it again = "already"). Window, already, idempotency rules still apply. Both halves are dead code in a release build (`__DEV__`), and `npm run check:release` still passes. **Remove or ignore when the real backend is wired (S11):** with `EXPO_PUBLIC_API_MOCKING=false` neither half runs.
+
+### SD-038 · 2026-10-06 · Dependency audit: two peers declared, non-breaking fixes only
+`npm install` reported 81 advisories and a peer conflict. Asked for by the owner; nothing was upgraded across a major or off the SDK 54 line.
+- **`test-renderer` `~1.1.0` (new devDependency).** `@testing-library/react-native` 14 has it as a peer; undeclared, npm picked 1.3.0, whose `react-reconciler` 0.34 needs React ^19.3 while the app is pinned to 19.1.0. 1.1.0 ships `react-reconciler` 0.32 (React ^19.1). Revisit when React moves.
+- **`react-native-worklets` `0.5.1` (new dependency, via `npx expo install`).** Required peer of `react-native-reanimated` 4; undeclared, npm picked 0.8.3, but SDK 54 / Expo Go carry native 0.5.1 and a JS/native mismatch fails at runtime.
+- **`npm audit fix` without `--force`:** lockfile-only moves inside the existing ranges (axios 1.17 → 1.20 is the only one that ships in the app; `expo` 54.0.37 and `expo-constants` 18.0.14 are the patches `expo install --check` asked for). `--force` was **not** run: it would install Expo 57, NativeWind 2 and Tailwind 4.
+- **Remaining advisories are build-time tooling** pinned by SDK 54 / RN 0.81 / Tailwind 3.4 (`@expo/cli`, `@expo/config-plugins`, Metro, Jest 29, `tailwindcss` CLI): they run on the developer's machine against our own files and are not in the APK. They clear with the next Expo SDK upgrade, which is the owner's call.
+- Verified: `expo install --check` clean, `expo-doctor` 18/18, typecheck, lint, 979 Jest tests. The Jest suite can time out on a first test per file when all 12 cores are busy; `npx jest --maxWorkers=50%` is stable.
+
+### SD-039 · 2026-12-12 · The mock starts at the demo moment, not the real date
+The seed is a fixed October 2026 world, and the mock clock defaulted to the real clock. Once those dates passed (December 2026), the dev app showed no meeting open or upcoming, A2's activation code (`2026-10-11`) was expired, and 18 tests that never pinned the clock failed.
+**Consequence:** `defaultControls.clockOffsetMs` puts the mock at **Sat 24 Oct 2026, 10:12 Cairo** (two doors open) on launch, and it runs on from there; the dev panel's "Real clock" and presets are unchanged. A2's code now expires at the end of **31 Oct 2026** (after the demo moment). Accept-any-QR no longer checks `JEST_WORKER_ID` (Jest is gone). `DUMMY_DATA.md` §2 and `MOCK_ACCOUNTS.md` updated.
+
+### SD-040 · 2026-12-12 · No unit tests — removed at the owner's request
+The owner asked for every unit test to be deleted and said none are needed. Removed: all 49 `*.test.ts(x)` files, `src/test/`, `src/services/mock/testkit.ts`, `jest.config.js`, `jest.env.js`, `jest.setup.ts`, the `test` script, and the dev dependencies `jest`, `jest-expo`, `@testing-library/react-native`, `@types/jest`, `test-renderer` (`npm uninstall`, nothing upgraded). Kept: the Maestro flows (end-to-end, on a phone), `npm run check:release`, the lint rules, and `contract/schemas.ts` as the strict contract proposal for the backend.
+**Before deleting,** the bug fixes below were run once against the old suite: the only failures left were tests asserting the old behaviour (the real clock = 4 October, the old flush result shape, accept-any-QR under Jest).
+**Consequence:** the headless gate is `typecheck` + `lint` + `check:release`. What the 17 rules of `security.test.ts` checked (tokens only in SecureStore, no `Alert.alert`, no `/admin`, no signature code outside the mock, no email/amount in domain types, EAS profiles cannot enable the mock) is no longer enforced automatically — the lint rules and `check:release` still cover the console, the clock, colours, direction and the release bundle. `AGENTS.md` §4/§5.3, `CLAUDE.md`, `quality.md`, `README.md` and `RUNBOOK.md` updated so no agent restores them.
+
+### SD-041 · 2026-12-12 · Fixes (phase F1)
+- **Repeated haptics:** every camera frame of a code already on screen re-fired the verdict haptic and re-rendered the screen. `onRead` now reports `ignored`; ignored frames only slide the 3 s window in a ref.
+- **Cached data hidden on a failed poll:** Home and Students switched to the error state when a refresh failed, even with the last good answer cached — Home lost its Start button on a flaky network. The error state is now for "nothing to show" only.
+- **Queue auto-retry stalled** after a partial flush (the effect re-ran on every batch and cancelled its own retry). `useQueueSync` depends on *whether* scans wait; `flushQueue` returns `remaining`/`skipped`, and anything left is retried with backoff.
+- **Sync report replaced itself** on each flush, losing earlier rejections. It now adds (same scan → latest line). `reportSet` → `reportAdded`.
+- **Runtime parsing (SNFR-REL-04):** `src/services/contract/runtime.ts` — lenient Zod checks on `me`, sign-in, active, roster and verdicts (enums and every timestamp; unknown fields dropped, formats not re-validated, so a harmless backend addition never breaks the door). A bad verdict shows "couldn't reach the server" + Retry with the same `clientScanId`; a bad item in a sync batch stays queued.
+- **Scan tab before data:** skeleton while loading, error + Retry when the first load fails — no longer "scanning is closed".
+- Arabic-Indic digits match phone numbers in the roster search; the Undo button expires on time; `babel.config.js` no longer lists the reanimated plugin (babel-preset-expo adds `react-native-worklets/plugin`; it ran twice — **D-101**); `services/deviceInfo.ts` (unused) deleted; stale comments fixed.
+- **Not fixed (low risk, needs a device to judge):** `(modals)` routes sit outside the `(root)` auth gate; a modal open when the session ends stays until it is closed.
+
+### SD-042 · 2026-12-12 · Design continuation against the mock (phase F1)
+Built the SRS items S6–S8 left out, against the mock (the owner: design only, no real backend yet):
+- **SCN-HOME-04 / SCN-SCAN-13:** "Open the students list" when the window is closed (Home: under the rule; Scan: primary action, Home as a ghost button under it). Also under "no meeting now", since the next meeting's roster is viewable read-only.
+- **SCN-HOME-05:** recent scans are tappable when the server named the student; they open that student's sheet in Students, or fill the search with the reference if the student belongs to another door. `RecentScan` carries the booking reference (memory only).
+- **SCN-SCAN-11:** the 4-second hint is a pressable bar on the scan chrome (outside the viewfinder, which never takes touches) that opens Students with the search focused.
+- **SCN-STU-09:** the roster refetches whenever the Students tab regains focus.
+- Mechanism: a one-shot `studentsIntent` in the `session` slice (`search` | `open` + reference), carried out and cleared by the Students screen.
+- **Still not built:** the beep (needs `expo-audio` and a sound asset — the owner's call on adding a dependency), and D-84's profile items (avatar upload, phone change, unsaved-changes guard, scan settings, copy reference).
+
+### SD-043 · 2026-12-12 · Avatar contract details (flag for the Website backend)
+- **`DELETE /assistant/me/avatar` → `{ data: {} }`** — a **contract addition**: SCN-PRO-04 asks for a Remove action, and SRS §7.3 lists no endpoint for it. Afterwards `GET /assistant/me` has `avatarUrl: null`.
+- **`POST /assistant/me/avatar`**: the multipart field is named **`avatar`** (SRS says only "multipart image"); the app sends JPG/PNG/WebP ≤ 2 MB after a square crop at quality 0.8 and checks type and size first (`domain/avatar.ts`). The server stays the authority and strips EXIF.
+- Upload progress is shown as a spinner on the photo plus "Uploading the photo…", not a percentage: RTK Query has no progress channel without putting a callback in Redux state. A percentage is a later polish if wanted.
+- The mock answers the upload with the picked photo's own local URI, so a dev build shows the chosen photo.
+- `SRS.md` is read-only for agents (`.claude/settings.json`), so its revision history was not updated — **the owner should carry this to SRS §7.3/§7.6.**
+
+### SD-044 · 2026-12-12 · Dependencies and permissions added in F2
+- **`expo-audio` ~1.1.1** — the scan beep (SCN-SCAN-09). Playback only, so its config plugin runs with `microphonePermission: false, recordAudioAndroid: false` and the app requests **no microphone**.
+- **`expo-clipboard` ~8.0.8** — copy the booking reference (SCN-STU-06) and Help's diagnostics (SCN-PRO-08).
+- **`expo-image-picker`** (already installed) now has its config plugin, with Arabic photo/camera texts and `microphonePermission: false` (it adds `RECORD_AUDIO` otherwise). Its `cameraPermission` sets iOS's single camera description, so the text covers both uses (ticket QR and profile photo).
+- **Sounds:** four tones generated for this app (`assets/sounds/`, README there) — no third-party audio, no licence. Each under 400 ms so it never slows the door.
+- All via `npx expo install`; nothing upgraded. `expo install --check` now asks for `expo-asset` 12.0.13 → 12.0.14: the lockfile did not change for it (a newer SDK 54 patch has been published), and the versions are pinned, so it was left for the owner.
+
+### SD-045 · 2026-12-12 · F2 behaviour decided
+- **Scan settings** (SCN-PRO-07): sound (on), haptics (on), torch at camera start (off), keep the screen awake while scanning (on). A `settings` slice saved to AsyncStorage (`scanner.settings`, four booleans), **not** cleared on sign-out — they belong to the phone. The language is still the separate `i18n` setting; "also saved to the profile" is not done (no field in the contract).
+- **Feedback per outcome:** admitted = light tap + two rising notes; already = double tap + two equal beeps; refused / not recorded = error pattern + two low notes; **queued = warning pattern + one soft note** (it had no feedback before; it must never feel like an admission).
+- **Phone change** (SCN-PRO-03): in Personal info; the current-password field appears only once the number differs from the one on file; one `PATCH` carries whatever changed. `PHONE_TAKEN` → "This number belongs to another assistant" on the phone field.
+- **Unsaved-changes guard** (SCN-PRO-09): `usePreventRemove` in the profile frame, so the header back, Android back and the iOS swipe all ask "Discard changes?". A save leaves without asking. The photo is saved on its own and never counts as unsaved. "Tab switch" cannot happen: the profile screens cover the tabs.
+- **Copy diagnostics** (SCN-PRO-08): app version, platform, model, OS, device id, language, server-clock offset, queue length, last sync — no student data, no token.
+- **Modals and sign-in:** the `(modals)` routes are wrapped in `SignedInOnly`, which redirects to sign-in the moment the session ends (closes the SD-041 gap).

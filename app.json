@@ -57,7 +57,22 @@
         }
       ],
       "expo-secure-store",
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "يستخدم التطبيق الصور لاختيار صورتك الشخصية فقط.",
+          "cameraPermission": "يستخدم التطبيق الكاميرا لقراءة رمز QR على تذكرة الطالب ولالتقاط صورتك الشخصية فقط.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

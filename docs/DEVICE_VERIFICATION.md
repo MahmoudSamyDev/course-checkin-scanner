@@ -180,7 +180,7 @@
 | D-81 | Roster scrolls smoothly with a long name and the longest department; search and chips feel instant | SNFR-PERF-04 | Students tab, dev panel demo state | |
 | D-82 | Language switch from Profile -> Settings reloads into English LTR and keeps the session | SCN-GEN-03 | Settings | |
 | D-83 | Student sheet on a small phone with the keyboard: nothing covered; Call and WhatsApp open the right app | SCN-STU-06 | — | |
-| D-84 | **Not built (flagged):** avatar upload, phone change with password re-auth, unsaved-changes guard on profile forms, scan sound/haptics/torch/keep-awake settings, copy-reference action | SCN-PRO-03/04/07/09 | — | |
+| D-84 | ~~Not built~~ **Built in F2** — see D-108…D-116 (avatar upload, phone change with password re-auth, unsaved-changes guard, scan sound/haptics/torch/keep-awake settings, copy-reference) | SCN-PRO-03/04/07/09 | — | |
 
 ### S10 (headless half done; the rest needs builds and phones)
 
@@ -201,6 +201,38 @@
 | D-92 | Kill the app with scans queued, reopen offline: the strip still shows them (queue survives restarts) | SCN-QUE-01 | — | |
 | D-93 | Inspect app storage on a debug build: the queue holds only clientScanId/payload/meetingId/scannedAt | SNFR-PRIV-03 | `adb run-as` | |
 | D-94 | Sign out with scans waiting shows the warning; the offline banner appears within 2 s on the Scan screen too (it is not shown on the dark scan surface itself) | SCN-QUE-05, SCN-GEN-05 | — | |
+
+### F1 — fixes and design continuation (2026-12-12)
+
+| # | Check | Requirement | How | Result |
+|---|---|---|---|---|
+| D-95 | Hold one ticket in front of the camera for 10 s: **one** haptic for the verdict, then silence; same for a non-ticket QR (one error buzz, not a continuous one). The screen does not stutter while the code stays in view | SCN-SCAN-04/09 | Real camera | |
+| D-96 | Home with a door open, then dev panel → force offline (or 500) and wait 30 s: the meeting, tally and **Start scanning stay on screen**; only a first load with nothing cached shows the error state. Same on Students | SCN-GEN-05, SCN-HOME-03 | Dev panel | |
+| D-97 | Queue ~30 scans offline, go online with dev panel → force 500 switched on after the first batch: the remaining scans are retried on their own (backoff), and the sync report still lists the rejections from the first batch | SCN-QUE-03/04 | Dev panel + airplane mode | |
+| D-98 | Open the Scan tab on a cold start with no signal: a skeleton, then "couldn't load" with Retry — never "scanning is closed" | SCN-SCAN-13, SCN-GEN-06 | Airplane mode | |
+| D-99 | Students search with an Arabic keyboard: typing the phone in Arabic digits (٠١٠…) finds the student | SCN-STU-04 | — | |
+| D-100 | Student sheet after your own check-in: the Undo button disappears by itself when the 5 minutes run out, with the sheet open | SBR-08 | Dev panel clock | |
+| D-101 | **Babel change:** `react-native-reanimated/plugin` was removed from `babel.config.js` (babel-preset-expo adds the worklets plugin). `npx expo start -c`; the app builds, navigation/gesture animations work, no "worklet" errors in the log | build | `-c` clears the cache | |
+| D-102 | Window closed (dev panel 08:35 / 15:30): Home shows **Open the students list** under the rule; Scan shows it as its primary action with "Home" under it. Check the spacing of the ghost "Home" button under the empty state (uses `-mt-8`) | SCN-HOME-04, SCN-SCAN-13 | Dev panel | |
+| D-103 | Scan, idle for 4 s: a dark bar "لا يقرأ؟ ابحث عن الطالب في القائمة" with a search icon; tapping it opens Students with the **keyboard up in the search field** | SCN-SCAN-11 | — | |
+| D-104 | Scan a ticket, go Home: the recent-scan row is tappable (chevron) and opens Students with **that student's sheet open**; a queued row is not tappable. A student scanned at the other door shows the search filled with their reference | SCN-HOME-05 | Two doors in the dev panel | |
+| D-105 | Check a student in on phone A, switch phone B to another tab and back to Students: the student has moved to "arrived" without waiting for the 60 s poll | SCN-STU-09 | Two phones, or dev panel manual check-in | |
+| D-106 | Fresh install, no dev panel: the mock starts on Sat 24 Oct 2026 10:12 with two doors open; A2 (`01000000002` / `K7P2QX9M`) activates | SD-039 | Expo Go | |
+| D-107 | **RTL in Expo Go:** Expo's docs say RTL is disabled in Expo Go before SDK 58 and Expo Go resets RTL preferences — if the Arabic layout is LTR in Expo Go, re-check D-04/D-65 on a **development build** before treating it as a defect | SCN-GEN-01, SD-030 | Expo Go vs dev build | |
+
+### F2 — profile, scan settings, beep (2026-12-12)
+
+| # | Check | Requirement | How | Result |
+|---|---|---|---|---|
+| D-108 | Each verdict plays its tone (admitted: rising pair · already: two beeps · refused: low pair · queued/not recorded: one soft note), at the phone's media volume, and **not louder than the room needs** — judge at a real door | SCN-SCAN-09 | Dev panel fixtures, Expo Go | |
+| D-109 | Settings → each switch: sound off = silent; haptics off = no vibration; torch on = torch lit when the camera opens (and still toggleable); keep-awake off = the screen dims while scanning. Kill and reopen the app: the choices are kept | SCN-PRO-07 | — | |
+| D-110 | Android permissions of a build (`aapt dump permissions` or Settings → Apps): **no microphone**. Photo/camera prompts show the Arabic texts | SD-044 | EAS `preview` build | |
+| D-111 | Personal info → photo: choose from photos (square crop), take a photo, remove; spinner on the photo while uploading; airplane mode → "Couldn't upload" with Retry that works without picking again; a >2 MB or GIF image is refused before upload | SCN-PRO-04 | Expo Go | |
+| D-112 | Change the phone: the password field appears only after the number changes; wrong password → field error; `01000000003` (another assistant) → "belongs to another assistant"; success → toast; on a second phone signed in as the same assistant, that phone is signed out | SCN-PRO-03, SBR-14 | Two phones | |
+| D-113 | Type in Personal info or Change password, then press back / Android back / swipe: "Discard changes?" with Keep editing and Discard; Save leaves without asking; no prompt when nothing was typed | SCN-PRO-09 | — | |
+| D-114 | Student sheet → copy icon: toast "Copied"; paste in WhatsApp gives exactly the reference | SCN-STU-06 | — | |
+| D-115 | Help → Copy diagnostics: paste it — device, OS, version, clock offset, queue, last sync; **no student name, phone, token or QR** | SCN-PRO-08, SNFR-PRIV-02 | — | |
+| D-116 | With a profile screen open, dev panel (or a second phone) revokes this device / deactivates the assistant: the screen goes to sign-in at once with the reason | SCN-AUTH-06, SAC-10 | Dev panel | |
 
 ## Defects found
 

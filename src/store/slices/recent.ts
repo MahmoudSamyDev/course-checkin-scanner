@@ -9,6 +9,8 @@ export interface RecentScan {
   id: string; // clientScanId
   at: number; // server-corrected epoch ms
   name: string | null;
+  /** Booking reference, so the row can open the student's sheet (SCN-HOME-05). Memory only. */
+  reference: string | null;
   outcome: "admitted" | "already" | "refused" | "queued" | "unreachable";
 }
 

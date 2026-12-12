@@ -19,14 +19,22 @@ export interface MockControls {
   acceptAnyQr: boolean;
 }
 
+/**
+ * The seed is a fixed world in October 2026 (DUMMY_DATA). With the real clock as the default, the
+ * mock went stale the day those dates passed: no meeting open or upcoming, and A2's activation
+ * code expired. So the mock starts at the documented demo moment — Sat 24 Oct 2026, 10:12 Cairo,
+ * two doors open — and runs on from there. The dev panel's "Real clock" is still one tap away.
+ */
+const DEMO_MOMENT_OFFSET_MS = cairo("2026-10-24", "10:12") - Date.now();
+
 export const defaultControls: MockControls = {
   latencyMs: null,
   forceOffline: false,
   forceServerError: false,
-  clockOffsetMs: 0,
+  clockOffsetMs: DEMO_MOMENT_OFFSET_MS,
   secondDoor: true,
-  // On for a person trying the app; off under Jest, where the contract tests need the real rules.
-  acceptAnyQr: process.env.JEST_WORKER_ID === undefined,
+  // DEV ONLY: on for a person trying the app (SD-037).
+  acceptAnyQr: true,
 };
 
 export const mockControls: MockControls = { ...defaultControls };

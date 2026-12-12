@@ -53,9 +53,9 @@ claude --model sonnet --permission-mode auto --effort high -n scanner-build
 ```
 Read docs/PROGRESS.md and AGENTS.md, then continue.
 
-Build-ahead mode (AGENTS.md §5.3): no device, no device testing. Keep writing and
-running the Jest tests. Append deferred checks to docs/DEVICE_VERIFICATION.md and
-end each phase 🧪, never ✅.
+Build-ahead mode (AGENTS.md §5.3): no device, no device testing, and no unit tests
+(SD-040) — run typecheck, lint and check:release. Append deferred checks to
+docs/DEVICE_VERIFICATION.md and end each phase 🧪, never ✅.
 
 Run S1 through S5, then stop and tell me to look at it. Use plan mode for S1 before
 deleting anything.

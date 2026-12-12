@@ -13,9 +13,11 @@ interface QueueState {
   entries: QueuedScan[];
   report: ReportLine[];
   syncing: boolean;
+  /** When a flush last got an answer from the server (epoch ms, server-corrected). Diagnostics only. */
+  lastSyncAt: number | null;
 }
 
-const initialState: QueueState = { entries: [], report: [], syncing: false };
+const initialState: QueueState = { entries: [], report: [], syncing: false, lastSyncAt: null };
 
 const queueSlice = createSlice({
   name: "queue",
@@ -36,26 +38,44 @@ const queueSlice = createSlice({
     entriesReplaced: (state, action: PayloadAction<QueuedScan[]>) => {
       state.entries = action.payload;
     },
-    reportSet: (state, action: PayloadAction<ReportLine[]>) => {
-      state.report = action.payload;
+    /**
+     * A flush adds to the report instead of replacing it: a rejection from an earlier flush (who
+     * got in without a valid ticket — SCN-QUE-04) must not vanish when the next batch goes out.
+     * A later answer for the same scan replaces the earlier line. Cleared on sign-out.
+     */
+    reportAdded: (state, action: PayloadAction<ReportLine[]>) => {
+      const fresh = new Set(action.payload.map((l) => l.clientScanId));
+      state.report = [...state.report.filter((l) => !fresh.has(l.clientScanId)), ...action.payload];
     },
     syncingSet: (state, action: PayloadAction<boolean>) => {
       state.syncing = action.payload;
+    },
+    syncAnswered: (state, action: PayloadAction<number>) => {
+      state.lastSyncAt = action.payload;
     },
     queueCleared: (state) => {
       state.entries = [];
       state.report = [];
       state.syncing = false;
+      state.lastSyncAt = null;
     },
   },
 });
 
-export const { queueLoaded, scanQueued, entriesReplaced, reportSet, syncingSet, queueCleared } =
-  queueSlice.actions;
+export const {
+  queueLoaded,
+  scanQueued,
+  entriesReplaced,
+  reportAdded,
+  syncingSet,
+  syncAnswered,
+  queueCleared,
+} = queueSlice.actions;
 
 type S = { queue: QueueState };
 export const selectQueue = (s: S) => s.queue.entries;
 export const selectReport = (s: S) => s.queue.report;
 export const selectSyncing = (s: S) => s.queue.syncing;
+export const selectLastSyncAt = (s: S) => s.queue.lastSyncAt;
 
 export default queueSlice.reducer;

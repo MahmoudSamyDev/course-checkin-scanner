@@ -10,7 +10,6 @@ import { toMe } from "./me";
 /** `PATCH /assistant/me`, `POST /assistant/me/password`, `POST /assistant/me/avatar` (SCN-PRO-*). */
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-let avatarSeq = 0;
 
 const invalid = (field: string, token: string) =>
   fail(422, "VALIDATION_FAILED", `${field} is invalid.`, { fields: { [field]: token } });
@@ -97,12 +96,32 @@ export const profileRoutes: Route[] = [
     handler: (req) => {
       const caller = authenticate(req);
       if (isErrorResponse(caller)) return caller;
-      // A multipart upload; the mock does not inspect the file. Size/type rules are the server's
-      // (SCN-PRO-04) and are exercised against the real API in S11.
-      avatarSeq += 1;
-      const url = `mock://avatars/${caller.assistant.id}-${avatarSeq}.jpg`;
-      caller.assistant.avatarUrl = url;
-      return ok({ url });
+      // A multipart upload. The mock does not store the file: it answers with the picked image's
+      // own local URI, so a dev build shows the photo the assistant chose. Size/type rules are
+      // the server's (SCN-PRO-04); the real API's are exercised in S11.
+      const uri = localUriOf(req.body);
+      if (!uri) return invalid("avatar", "REQUIRED");
+      caller.assistant.avatarUrl = uri;
+      return ok({ url: uri });
+    },
+  },
+
+  {
+    // Contract addition (SD-043): SCN-PRO-04's "Remove" action.
+    method: "delete",
+    pattern: "/assistant/me/avatar",
+    handler: (req) => {
+      const caller = authenticate(req);
+      if (isErrorResponse(caller)) return caller;
+      caller.assistant.avatarUrl = null;
+      return ok({});
     },
   },
 ];
+
+/** The `uri` of the first file part of a React Native `FormData`, if any. */
+function localUriOf(body: unknown): string | null {
+  const parts = (body as { getParts?: () => { uri?: unknown }[] } | null)?.getParts?.() ?? [];
+  const uri = parts.find((p) => typeof p.uri === "string")?.uri;
+  return typeof uri === "string" && uri.length > 0 ? uri : null;
+}

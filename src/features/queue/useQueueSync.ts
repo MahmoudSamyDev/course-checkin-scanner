@@ -7,39 +7,44 @@ import { flushQueue } from "./flush";
 
 /**
  * Sends the queue by itself when the connection is back (SCN-QUE-03), retrying with exponential
- * backoff while the server is unreachable. Mounted once, in the signed-in layout. "Send now"
- * on Home calls `flushQueue` directly.
+ * backoff while anything is still waiting. Mounted once, in the signed-in layout. "Send now" on
+ * Home calls `flushQueue` directly.
+ *
+ * The effect depends on *whether* scans are waiting, not *how many*: each acknowledged batch
+ * shrinks the queue, and re-running on every batch used to cancel the run that was mid-flush —
+ * so a later batch that failed was never retried.
  */
 export function useQueueSync(): void {
   const dispatch = useAppDispatch();
   const offline = useIsOffline();
-  const waiting = useAppSelector(selectQueue).length;
+  const hasWaiting = useAppSelector(selectQueue).length > 0;
   const attempt = useRef(0);
 
   useEffect(() => {
-    if (offline || waiting === 0) {
+    if (offline || !hasWaiting) {
       attempt.current = 0;
       return;
     }
     let cancelled = false;
-    let timer: ReturnType<typeof setTimeout>;
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
     const run = async () => {
       const result = await dispatch(flushQueue());
       if (cancelled) return;
-      if (result.ok) {
+      if (result.ok && !result.skipped && result.remaining === 0) {
         attempt.current = 0;
-      } else {
-        timer = setTimeout(() => void run(), backoffMs(attempt.current));
-        attempt.current += 1;
+        return;
       }
+      // Unreachable, another flush was running ("Send now"), or the server did not acknowledge
+      // every entry: try again later.
+      timer = setTimeout(() => void run(), backoffMs(attempt.current));
+      attempt.current += 1;
     };
     void run();
 
     return () => {
       cancelled = true;
-      clearTimeout(timer);
+      if (timer) clearTimeout(timer);
     };
-    // Re-run when connectivity returns or the number of waiting scans changes.
-  }, [offline, waiting, dispatch]);
+  }, [offline, hasWaiting, dispatch]);
 }

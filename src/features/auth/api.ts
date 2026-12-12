@@ -1,6 +1,7 @@
 import type { ApiSuccess } from "@/domain/api";
 import type { Me } from "@/domain/assistant";
 import type { ActivateRequest, AuthResult, LoginRequest, SetPasswordRequest } from "@/domain/auth";
+import { parseAuthResult, parseMe } from "@/services/contract/runtime";
 import { setTokens } from "@/services/tokenStore";
 import { api } from "@/store/api";
 import { signedIn } from "@/store/slices/auth";
@@ -24,14 +25,14 @@ export const authApi = api.injectEndpoints({
     /** `GET /assistant/me` — profile, access flags and centre contact (SCN-AUTH-05). */
     getMe: build.query<Me, void>({
       query: () => ({ url: "/assistant/me" }),
-      transformResponse: (res: ApiSuccess<Me>) => res.data,
+      transformResponse: (res: ApiSuccess<Me>) => parseMe(res?.data),
       providesTags: ["Me"],
     }),
 
     /** `POST /assistant/auth/login` (SCN-AUTH-01). */
     login: build.mutation<AuthResult, LoginRequest>({
       query: (body) => ({ url: "/assistant/auth/login", method: "post", data: body }),
-      transformResponse: (res: ApiSuccess<AuthResult>) => res.data,
+      transformResponse: (res: ApiSuccess<AuthResult>) => parseAuthResult(res?.data),
       async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
         try {
           const { data } = await queryFulfilled;
@@ -52,7 +53,7 @@ export const authApi = api.injectEndpoints({
     /** `POST /assistant/auth/set-password` — signs the new assistant in (SCN-AUTH-02/03). */
     setPassword: build.mutation<AuthResult, SetPasswordRequest>({
       query: (body) => ({ url: "/assistant/auth/set-password", method: "post", data: body }),
-      transformResponse: (res: ApiSuccess<AuthResult>) => res.data,
+      transformResponse: (res: ApiSuccess<AuthResult>) => parseAuthResult(res?.data),
       async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
         try {
           const { data } = await queryFulfilled;

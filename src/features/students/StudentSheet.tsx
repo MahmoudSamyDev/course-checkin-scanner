@@ -1,9 +1,11 @@
+import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
 import { Linking, Text, View } from "react-native";
 import Avatar from "@/components/ui/Avatar";
 import Badge from "@/components/ui/Badge";
 import BottomSheet from "@/components/ui/BottomSheet";
 import Button from "@/components/ui/Button";
+import IconButton from "@/components/ui/IconButton";
 import ListRow from "@/components/ui/ListRow";
 import { useToast } from "@/components/ui/Toast";
 import { toE164 } from "@/domain/phone";
@@ -11,7 +13,7 @@ import type { RosterStudent } from "@/domain/session";
 import { getLocale, t } from "@/i18n";
 import { formatAttendance, formatClock, formatDay } from "@/i18n/format";
 import { getApiError } from "@/services/apiError";
-import { now } from "@/services/serverClock";
+import { useServerNow } from "@/hooks/useServerNow";
 import { newUuid } from "@/services/uuid";
 import { useManualCheckInMutation, useUndoCheckInMutation } from "../checkin/api";
 import { localizedName } from "../scan/verdictCopy";
@@ -36,6 +38,17 @@ export default function StudentSheet({ student, meetingId, readOnly, onClose }: 
   const [dayLocale] = useState(getLocale);
 
   const open = (url: string) => void Linking.openURL(url).catch(() => undefined);
+
+  /** SCN-STU-06: the reference is copyable — to paste into a WhatsApp to the centre. */
+  const copyReference = async () => {
+    if (!student) return;
+    try {
+      await Clipboard.setStringAsync(student.reference);
+      toast.show({ tone: "info", message: t("common.copied") });
+    } catch {
+      // clipboard unavailable: nothing to say, the reference is on screen
+    }
+  };
 
   const checkIn = async () => {
     if (!student) return;
@@ -71,8 +84,11 @@ export default function StudentSheet({ student, meetingId, readOnly, onClose }: 
     }
   };
 
-  const canUndo =
-    student?.checkIn?.undoableUntil != null && Date.parse(student.checkIn.undoableUntil) > now();
+  // Ticks while an undo is possible, so the button goes away when the 5 minutes run out instead of
+  // staying until something else re-renders (the server refuses a late undo either way).
+  const undoUntil = student?.checkIn?.undoableUntil ?? null;
+  const nowMs = useServerNow(undoUntil ? 1000 : 60_000, undoUntil);
+  const canUndo = undoUntil !== null && Date.parse(undoUntil) > nowMs;
 
   return (
     <BottomSheet visible={student !== null} onClose={onClose} testID="student-sheet">
@@ -89,6 +105,11 @@ export default function StudentSheet({ student, meetingId, readOnly, onClose }: 
                 <Text style={{ writingDirection: "ltr" }}>{student.reference}</Text>
               </Text>
             </View>
+            <IconButton
+              icon="copy-outline"
+              accessibilityLabel={t("students.sheet.copyReference")}
+              onPress={() => void copyReference()}
+            />
           </View>
 
           <View className="gap-2">

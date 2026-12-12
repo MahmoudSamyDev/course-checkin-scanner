@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { t } from "@/i18n";
 import { colors, fonts, sizes } from "@/theme/tokens";
 
-// Two placeholder tabs for S1; the four real ones (Home · Scan · Students · Profile) land in S6–S8.
+// The four tabs: Home · Scan · Students · Profile (SRS §3.2).
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
 

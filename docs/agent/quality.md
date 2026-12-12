@@ -8,7 +8,7 @@
 
 **Automated — always, in both passes**
 - [ ] `npm run typecheck` and `npm run lint` pass (lint includes: no raw hex, no `left`/`right` in layout, no `Date.now()` outside `serverClock`, a11y rules)
-- [ ] `npm test` passes (unit + component tests against the mock transport)
+- [ ] `npm run check:release` passes when mock/dev/`__DEV__` code changed (no unit tests — SD-040)
 - [ ] The relevant Maestro flows pass on a physical Android device
 - [ ] A release build succeeds and contains no mock code: `grep -r "scanner-demo\|services/mock" <bundle>` finds nothing
 

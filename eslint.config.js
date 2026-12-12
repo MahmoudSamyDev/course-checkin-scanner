@@ -95,13 +95,4 @@ module.exports = defineConfig([
     },
   },
 
-  // Tests: free to use hex fixtures, fake clocks and the console.
-  {
-    files: ["**/*.test.{ts,tsx}", "jest.setup.ts"],
-    rules: {
-      "no-restricted-syntax": "off",
-      "no-restricted-properties": "off",
-      "no-console": "off",
-    },
-  },
 ]);

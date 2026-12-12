@@ -54,7 +54,7 @@ Priority: **Scanner SRS → Scanner PRD → Website SRS (shared model, rules, QR
 
 ## 4. Tech stack (locked)
 
-**Expo SDK 54** · **React Native 0.81.5** · **React 19.1** · **expo-router 6** · **NativeWind 4.1 + Tailwind 3.4** · **Redux Toolkit + RTK Query** over the existing axios client · TypeScript strict · React Hook Form + Zod · `expo-camera` · `expo-secure-store` · `@react-native-community/netinfo` · `expo-haptics` · `@expo/vector-icons` · Jest + `@testing-library/react-native` · Maestro.
+**Expo SDK 54** · **React Native 0.81.5** · **React 19.1** · **expo-router 6** · **NativeWind 4.1 + Tailwind 3.4** · **Redux Toolkit + RTK Query** over the existing axios client · TypeScript strict · React Hook Form + Zod · `expo-camera` · `expo-secure-store` · `@react-native-community/netinfo` · `expo-haptics` · `@expo/vector-icons` · Maestro (end-to-end, on a phone). **No unit tests** — the owner's decision (SD-040).
 
 - **Versions in `package.json` are pinned deliberately** by the product owner for package compatibility and reliable builds. **Do not upgrade anything** without being asked; if a package is missing, add it with `npx expo install` so the SDK-54-compatible version is chosen.
 - **All server state goes through RTK Query** (one API slice + `injectEndpoints` per feature, precise tag invalidation). Redux slices hold client-only state. No `useEffect` fetching, no second data library, no TanStack Query.
@@ -86,7 +86,7 @@ Review points for the product owner: after **S5** (shell, components, auth on a 
 PREPARE   → list the SCN/SUS/SAC IDs for the phase in PROGRESS.md
 BRIEF     → a screen brief for each screen (design.md §2)
 WIREFRAME → ASCII at 360px in Arabic; check against DESIGN_SYSTEM §2/§7
-CONTRACT  → domain types + RTK Query endpoints + mock handlers + pure rules with tests, exactly per SRS §7.3/§7.4
+CONTRACT  → domain types + RTK Query endpoints + mock handlers + pure rules, exactly per SRS §7.3/§7.4
 STATES    → loading skeleton → empty → error → permission/offline → then the populated view
 BUILD     → smallest working slice first; interactions, forms, server-error mapping
 DEVICE    → (pass 1 = build-ahead: SKIP. Append the rows to docs/DEVICE_VERIFICATION.md instead)
@@ -106,17 +106,17 @@ The product owner builds unattended and verifies later, in a separate session. S
 | | Pass 1 — **build-ahead** (what you are doing) | Pass 2 — **device verification** (a later session) |
 |---|---|---|
 | Needs | No phone. `npx expo start` not required | A physical Android phone |
-| Runs | `npm run typecheck`, `npm run lint`, `npm test` | `docs/DEVICE_VERIFICATION.md`, top to bottom |
-| Writes | Code **and its Jest tests**, phase reports, deferred rows | Results and defects |
+| Runs | `npm run typecheck`, `npm run lint`, `npm run check:release` | `docs/DEVICE_VERIFICATION.md`, top to bottom |
+| Writes | Code, phase reports, deferred rows | Results and defects |
 | Marks a phase | **🧪 built, not device-verified** | ✅ once its rows pass |
 
 Rules for pass 1 — these are what keep the two passes honest:
 
-1. **Keep writing the tests.** Unit and component tests run headless against the mock, they are the only thing stopping you from marking broken code done, and writing them later from cold context costs far more. "No testing" means no *device* testing.
+1. **No unit tests (SD-040).** The owner removed Jest and every `*.test.*` file; do not write or restore them. The headless gate is `typecheck` + `lint` + `check:release`. A short throwaway check is fine while working, but delete it before the phase ends. Because nothing runs the code for you, re-read every changed flow against the SRS before marking it 🧪, and put anything you could not check in `DEVICE_VERIFICATION.md`.
 2. **Never mark a phase ✅.** Use **🧪**. ✅ means a human looked at it on a phone. Claiming otherwise makes the verification pass worthless, because the tester won't know what to distrust.
 3. **Append to `docs/DEVICE_VERIFICATION.md` at the end of every phase** — every check you skipped, every visual you could not confirm, and every assumption you had to make. Add a row the moment you notice one; don't save it for the report.
 4. **Do not stop for a device.** §5.2's DEVICE and A11Y steps are skipped, not blocked on. Build the scan flow against the dev panel's fixture buttons (SMK-03) rather than a camera.
-5. **Write the code as if it will be tested**, because it will be: every state, every label, every announcement, exactly as specified. Nothing is "to be wired up after testing".
+5. **Write the code as if it will be tested**, because it will be, on a phone: every state, every label, every announcement, exactly as specified. Nothing is "to be wired up after testing".
 6. **Flag anything you genuinely cannot decide without seeing it** in the phase report under a heading **"Needs a human eye"**, with your best guess implemented. Do not leave a screen unbuilt because you can't see it.
 
 When the product owner says the device pass is done and hands you defects, fix them in a phase of their own and only then move the affected phases to ✅.

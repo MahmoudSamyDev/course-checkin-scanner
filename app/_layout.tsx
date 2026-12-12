@@ -14,7 +14,9 @@ import { handleSessionEnded } from "@/features/auth/sessionEnded";
 import { setOnSessionEnded } from "@/services/apiClient";
 import { clearTokens } from "@/services/tokenStore";
 import { loadQueue, saveQueue } from "@/services/queueStore";
+import { loadSettings, saveSettings } from "@/services/settingsStore";
 import { queueLoaded } from "@/store/slices/queue";
+import { settingsLoaded } from "@/store/slices/settings";
 import { store } from "@/store/store";
 import { signedOut } from "@/store/slices/auth";
 
@@ -28,12 +30,25 @@ setOnSessionEnded((reason) => handleSessionEnded(store.dispatch, reason));
 
 // The queue (4 fields per scan, no student data) survives restarts and is saved on every change.
 void loadQueue().then((entries) => store.dispatch(queueLoaded(entries)));
+// Scan preferences (four booleans) are device-local too, loaded once and saved on change. Saving
+// waits until the stored values are loaded, so the defaults never overwrite them.
+let settingsReady = false;
+void loadSettings().then((loaded) => {
+  store.dispatch(settingsLoaded(loaded));
+  settingsReady = true;
+});
+
 let savedQueue = store.getState().queue.entries;
+let savedSettings = store.getState().settings;
 store.subscribe(() => {
-  const next = store.getState().queue.entries;
-  if (next !== savedQueue) {
-    savedQueue = next;
-    void saveQueue(next);
+  const state = store.getState();
+  if (state.queue.entries !== savedQueue) {
+    savedQueue = state.queue.entries;
+    void saveQueue(savedQueue);
+  }
+  if (state.settings !== savedSettings) {
+    savedSettings = state.settings;
+    if (settingsReady) void saveSettings(savedSettings);
   }
 });
 

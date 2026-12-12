@@ -7,7 +7,7 @@ export interface SeedAssistant extends Assistant {
   /** Mock credentials — never anything real. */
   password: string | null;
   activationCode: string | null;
-  /** ISO — A2's code expires 2026-10-11 (DUMMY_DATA §2). */
+  /** ISO — A2's code expires at the end of 31 Oct 2026, Cairo (after the demo moment; SD-039). */
   activationExpiresAt: string | null;
 }
 
@@ -34,7 +34,7 @@ export const seedAssistants: readonly SeedAssistant[] = [
     isActive: true,
     password: null,
     activationCode: "K7P2QX9M",
-    activationExpiresAt: "2026-10-11T20:59:59.000Z", // end of 11 Oct, Cairo
+    activationExpiresAt: "2026-10-31T21:59:59.000Z", // end of 31 Oct, Cairo (UTC+2 after DST)
   },
   {
     id: "asst-3",

@@ -8,7 +8,11 @@ export default function Scan() {
   return (
     <>
       {focused ? <StatusBar style="light" /> : null}
-      <ScanScreen focused={focused} onGoHome={() => router.navigate("/(root)/(tabs)")} />
+      <ScanScreen
+        focused={focused}
+        onGoHome={() => router.navigate("/(root)/(tabs)")}
+        onOpenStudents={() => router.navigate("/(root)/(tabs)/students")}
+      />
     </>
   );
 }

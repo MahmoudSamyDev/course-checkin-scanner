@@ -10,7 +10,10 @@ import { scanRecorded } from "@/store/slices/recent";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { t } from "@/i18n";
 import { acceptAnyQr } from "./devAcceptAny";
+import type { VerdictOutcome } from "@/components/scan/VerdictCard";
+import { selectSettings } from "@/store/slices/settings";
 import { verdictHaptic } from "./haptics";
+import { preloadVerdictSounds, verdictSound } from "./sound";
 import { initialScanState, onDismiss, onRead, onResult, onRetry, onTick } from "./scanMachine";
 import type { ScanEffect, ScanState } from "./scanMachine";
 import { describeVerdict } from "./verdictCopy";
@@ -24,6 +27,22 @@ export function useScanner(meetingId: string | null, active: boolean, offline = 
   const dispatch = useAppDispatch();
   const queued = useAppSelector(selectQueue).length;
   const [confirm] = useConfirmCheckInMutation();
+  const settings = useAppSelector(selectSettings);
+  // Read at the moment of the verdict, without re-creating the callbacks on every toggle.
+  const settingsRef = useRef(settings);
+  useEffect(() => {
+    settingsRef.current = settings; // not during render: the React Compiler is on (app.json)
+  }, [settings]);
+
+  /** Haptic and tone for one verdict, each only if its setting is on (SCN-SCAN-09, SCN-PRO-07). */
+  const feedback = useCallback((outcome: VerdictOutcome) => {
+    if (settingsRef.current.haptics) void verdictHaptic(outcome);
+    if (settingsRef.current.sound) void verdictSound(outcome);
+  }, []);
+
+  useEffect(() => {
+    if (active && settings.sound) preloadVerdictSounds();
+  }, [active, settings.sound]);
   const [state, setState] = useState<ScanState>(initialScanState);
   const ref = useRef<ScanState>(initialScanState);
   // clientScanId -> the meeting it was first sent to: a retry must never move to another door.
@@ -50,12 +69,13 @@ export function useScanner(meetingId: string | null, active: boolean, offline = 
           deviceId: await getDeviceId(),
         }).unwrap();
         const view = describeVerdict(verdict);
-        void verdictHaptic(view.outcome);
+        feedback(view.outcome);
         dispatch(
           scanRecorded({
             id: effect.clientScanId,
             at: now(),
             name: view.name ?? null,
+            reference: verdict.student?.reference ?? null,
             outcome: view.outcome,
           }),
         );
@@ -68,11 +88,11 @@ export function useScanner(meetingId: string | null, active: boolean, offline = 
           return;
         }
         // Network, timeout or a server fault: the student is NOT checked in (SNFR-REL-01).
-        void verdictHaptic("refused");
+        feedback("unreachable");
         apply(onResult(ref.current, effect.clientScanId, { kind: "unreachable" }, now()));
       }
     },
-    [apply, confirm, dispatch, meetingId],
+    [apply, confirm, dispatch, feedback, meetingId],
   );
 
   const onScan = useCallback(
@@ -86,6 +106,12 @@ export function useScanner(meetingId: string | null, active: boolean, offline = 
         offline,
         acceptAnyQr() ? () => true : undefined,
       );
+      if (r.ignored) {
+        // A repeat frame: slide the quiet period in the ref only. No re-render, no haptic — a
+        // code held in view fires many frames a second.
+        ref.current = r.state;
+        return;
+      }
       if (offline && r.effect?.type === "queue" && queued >= QUEUE_CAP) {
         // Full: say so plainly instead of pretending the scan was saved.
         apply({
@@ -95,6 +121,7 @@ export function useScanner(meetingId: string | null, active: boolean, offline = 
           autoDismissAt: null,
           lastRead: { payload, at: now() },
         });
+        feedback("refused");
         return;
       }
       apply(r.state);
@@ -108,16 +135,23 @@ export function useScanner(meetingId: string | null, active: boolean, offline = 
           }),
         );
         dispatch(
-          scanRecorded({ id: r.effect.clientScanId, at: now(), name: null, outcome: "queued" }),
+          scanRecorded({
+            id: r.effect.clientScanId,
+            at: now(),
+            name: null,
+            reference: null,
+            outcome: "queued",
+          }),
         );
+        feedback("queued");
         return;
       }
-      if (r.state.phase === "verdict" && r.effect === null && ref.current !== state) {
-        void verdictHaptic(r.state.view.outcome); // the on-device refusal
+      if (r.state.phase === "verdict" && r.effect === null) {
+        feedback(r.state.view.outcome); // the on-device refusal, once
       }
       if (r.effect?.type === "submit") void submit(r.effect);
     },
-    [active, apply, dispatch, meetingId, offline, queued, state, submit],
+    [active, apply, dispatch, feedback, meetingId, offline, queued, submit],
   );
 
   const retry = useCallback(() => {

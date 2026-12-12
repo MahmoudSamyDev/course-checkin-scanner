@@ -1,6 +1,12 @@
 import type { ApiSuccess } from "@/domain/api";
 import type { ActiveResponse, RosterResponse } from "@/domain/session";
 import type { Verdict } from "@/domain/verdict";
+import {
+  parseActive,
+  parseRoster,
+  parseVerdict,
+  tryParseVerdict,
+} from "@/services/contract/runtime";
 import { api } from "@/store/api";
 
 /**
@@ -53,14 +59,14 @@ export const checkinApi = api.injectEndpoints({
     /** `GET /checkin/active` — open meetings (with their windows and tallies) and the next one. */
     getActive: build.query<ActiveResponse, void>({
       query: () => ({ url: "/checkin/active" }),
-      transformResponse: (res: ApiSuccess<ActiveResponse>) => res.data,
+      transformResponse: (res: ApiSuccess<ActiveResponse>) => parseActive(res?.data),
       providesTags: ["ActiveMeetings"],
     }),
 
     /** `GET /checkin/meetings/{id}/roster` — the paid roster, never paginated (≤ ~40). */
     getRoster: build.query<RosterResponse, string>({
       query: (meetingId) => ({ url: `/checkin/meetings/${meetingId}/roster` }),
-      transformResponse: (res: ApiSuccess<RosterResponse>) => res.data,
+      transformResponse: (res: ApiSuccess<RosterResponse>) => parseRoster(res?.data),
       providesTags: ["Roster"],
     }),
 
@@ -72,7 +78,9 @@ export const checkinApi = api.injectEndpoints({
         data: body,
         timeout: CHECKIN_TIMEOUT_MS,
       }),
-      transformResponse: (res: ApiSuccess<Verdict>) => res.data,
+      // A verdict the card cannot render becomes "couldn't reach the server" + Retry with the
+      // same clientScanId — never a crash, never a guessed outcome.
+      transformResponse: (res: ApiSuccess<Verdict>) => parseVerdict(res?.data),
       // A recorded or already-recorded check-in changes the count and the roster; a refusal does not.
       invalidatesTags: (verdict) =>
         verdict && (verdict.code === "VALID" || verdict.code === "ALREADY_CHECKED_IN")
@@ -88,7 +96,9 @@ export const checkinApi = api.injectEndpoints({
         data: body,
         timeout: CHECKIN_TIMEOUT_MS,
       }),
-      transformResponse: (res: ApiSuccess<Verdict>) => res.data,
+      // A verdict the card cannot render becomes "couldn't reach the server" + Retry with the
+      // same clientScanId — never a crash, never a guessed outcome.
+      transformResponse: (res: ApiSuccess<Verdict>) => parseVerdict(res?.data),
       invalidatesTags: (verdict) =>
         verdict && (verdict.code === "VALID" || verdict.code === "ALREADY_CHECKED_IN")
           ? ["ActiveMeetings", "Roster"]
@@ -105,7 +115,20 @@ export const checkinApi = api.injectEndpoints({
     /** `POST /checkin/sync` — the offline queue flush, batches of ≤ 25 (S9). */
     syncCheckIns: build.mutation<SyncResult, SyncArgs>({
       query: (body) => ({ url: "/checkin/sync", method: "post", data: body }),
-      transformResponse: (res: ApiSuccess<SyncResult>) => res.data,
+      // An item whose verdict is unusable is left out: its entry stays queued and is sent again,
+      // rather than being counted as acknowledged (SCN-QUE-05).
+      transformResponse: (res: ApiSuccess<SyncResult>): SyncResult => ({
+        results: (Array.isArray(res?.data?.results) ? res.data.results : []).flatMap(
+          (r): SyncResult["results"] => {
+            if (!r || typeof r !== "object") return [];
+            if ("verdict" in r) {
+              const verdict = tryParseVerdict(r.verdict);
+              return verdict ? [{ clientScanId: r.clientScanId, verdict }] : [];
+            }
+            return "error" in r ? [r] : [];
+          },
+        ),
+      }),
       invalidatesTags: ["ActiveMeetings", "Roster"],
     }),
   }),

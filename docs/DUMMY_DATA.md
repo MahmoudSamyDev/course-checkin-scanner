@@ -32,7 +32,7 @@ Rooms are **scanner-only** (the shared model has no room field; the app shows `l
 | A3 | نورهان عادل / Nourhan Adel | `01000000003` | nourhan@example.com | ACTIVE | **false** | password `scanner-demo` | Tests `ASSISTANT_INACTIVE` and SAC-10 |
 | A4 | محمد سيد / Mohamed Sayed | `01000000004` | — | NONE | true | — | Created in the Dashboard, never invited. Tests "no access yet" |
 
-Mock-only, documented in the README, absent from release builds (SMK-05/06). A2's code expires 2026-10-11 and is single-use; a fifth wrong attempt locks the phone for an hour (SBR-13).
+Mock-only, documented in the README, absent from release builds (SMK-05/06). A2's code expires at the end of 2026-10-31 (Cairo) and is single-use (moved from 10-11 so it is still valid at the demo moment — SD-039); a fifth wrong attempt locks the phone for an hour (SBR-13).
 
 ## 3. The sessions the app sees
 

@@ -86,11 +86,10 @@ A **dev clock panel** (long-press the Home title in a dev build) moves the mock 
 | `npm run android` / `ios` | Build and run natively |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint (includes: no raw hex, no `left`/`right` in layout, no `Date.now()` outside `serverClock`) |
-| `npm test` | Jest unit + component tests against the mock |
 
 ## Building it unattended
 
-The plan runs in two passes (`docs/PHASES.md` §3.1): **build-ahead** with no phone, then **device verification** in a separate session against `docs/DEVICE_VERIFICATION.md` (57 enumerated checks). In pass 1 the agent still writes and runs the Jest tests — they are headless and they are the only guardrail when nobody is watching — but skips everything needing eyes, a camera or a stopwatch, and ends each phase **🧪 built, not device-verified** rather than ✅.
+The plan runs in two passes (`docs/PHASES.md` §3.1): **build-ahead** with no phone, then **device verification** in a separate session against `docs/DEVICE_VERIFICATION.md` (57 enumerated checks). In pass 1 there are no unit tests (removed by the owner, SD-040); the agent runs typecheck, lint and the release check, and skips everything needing eyes, a camera or a stopwatch, and ends each phase **🧪 built, not device-verified** rather than ✅.
 
 `.claude/settings.json` pre-approves the commands a build needs (`npm run *`, `npx expo install *`, `git commit`, `adb *`) and denies the ones it shouldn't touch (`.env`, `git push`, editing the SRS/PRD). For a genuinely hands-off run you also want a permission mode that stops prompting:
 
